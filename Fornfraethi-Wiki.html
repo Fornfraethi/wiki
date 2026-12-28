@@ -1,0 +1,1867 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fornfraethi</title>
+
+<style>
+@font-face {
+  font-family: "OSPixelSans";
+  src: url("./OSPixelSans.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+:root {
+  --bg: #080f20;
+  --panel: #101d35;
+  --panel2: #172746;
+  --border: #42618e;
+  --text: #e2edff;
+  --muted: #91a9cc;
+  --accent: #82b8ff;
+  --accent2: #b6d5ff;
+  --danger: #ff8296;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "OSPixelSans", monospace;
+  font-size: 25px;
+  line-height: 1.8;
+}
+
+button, input, textarea { font: inherit; }
+
+button {
+  background: var(--panel2);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+button:hover {
+  background: #223b63;
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.icon {
+  display: inline-block;
+  width: 1.25em;
+  text-align: center;
+  font-family: monospace;
+  font-weight: bold;
+  color: var(--accent2);
+}
+
+header {
+  padding: 20px;
+  border-bottom: 3px solid var(--border);
+  background: #0c1730;
+}
+
+header h1 {
+  margin: 0;
+  color: var(--accent2);
+  font-size: 25px;
+}
+
+header p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: calc(100vh - 90px);
+}
+
+aside {
+  background: var(--panel);
+  border-right: 3px solid var(--border);
+  padding: 16px;
+}
+
+main {
+  padding: 22px;
+  min-width: 0;
+}
+
+input, textarea {
+  width: 100%;
+  color: var(--text);
+  background: #09152a;
+  border: 2px solid var(--border);
+  border-radius: 9px;
+  padding: 10px;
+}
+
+textarea {
+  min-height: 280px;
+  resize: vertical;
+}
+
+.section-title {
+  color: var(--accent2);
+  font-weight: bold;
+  margin: 18px 0 8px;
+}
+
+.page-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.page-link {
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.page-link.active {
+  background: #294873;
+  border-color: var(--accent);
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+
+.panel {
+  background: var(--panel);
+  border: 3px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+#pageTitle {
+  font-size: 40px;
+  font-weight: bold;
+  color: var(--accent2);
+  overflow-wrap: anywhere;
+}
+
+#pageContent {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  margin-top: 15px;
+}
+
+#pageContent a { color: var(--accent); }
+
+.wiki-link {
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.backlinks {
+  color: var(--muted);
+  border-top: 2px solid var(--border);
+  margin-top: 24px;
+  padding-top: 12px;
+}
+
+.hidden { display: none !important; }
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.editor input { font-weight: bold; }
+
+.status {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+
+.danger { color: var(--danger); }
+
+/* IMAGES */
+
+.wiki-image {
+  display: block;
+  margin: 20px 0;
+  max-width: 100%;
+}
+
+.wiki-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 750px;
+  height: auto;
+  width: auto;
+  object-fit: contain;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+}
+
+.wiki-image figcaption {
+  color: var(--muted);
+  font-size: 15px;
+  margin-top: 5px;
+}
+
+/* PASSWORD VAULT */
+
+.vault-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg);
+  overflow-y: auto;
+}
+
+.vault-card {
+  width: 100%;
+  max-width: 480px;
+  padding: 24px;
+  background: var(--panel);
+  border: 3px solid var(--border);
+  border-radius: 12px;
+}
+
+.vault-card h2 {
+  color: var(--accent2);
+  margin-top: 0;
+}
+
+.vault-card input {
+  margin: 10px 0;
+}
+
+.vault-card button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.vault-error {
+  color: var(--danger);
+  margin-top: 12px;
+}
+
+.vault-note {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+  margin-top: 16px;
+}
+
+@media (max-width: 700px) {
+  .app { grid-template-columns: 1fr; }
+
+  aside {
+    border-right: none;
+    border-bottom: 3px solid var(--border);
+  }
+
+  main { padding: 14px; }
+
+  #pageTitle { font-size: 40px; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- PASSWORD SCREEN -->
+
+<div id="vaultGate" class="vault-gate">
+  <form id="vaultForm" class="vault-card">
+
+    <h2>✦ Fornfraethi Vault ✦</h2>
+
+    <p id="vaultMessage">
+      Enter your master password to unlock Fornfraethi.
+    </p>
+
+    <input
+      id="vaultPassword"
+      type="password"
+      placeholder="Master password"
+      autocomplete="current-password"
+      required
+    >
+
+    <input
+      id="vaultConfirm"
+      type="password"
+      placeholder="Confirm master password"
+      autocomplete="new-password"
+      class="hidden"
+    >
+
+    <button id="vaultButton" type="submit">
+      Unlock
+    </button>
+
+    <div id="vaultError" class="vault-error"></div>
+
+    <div class="vault-note">
+      Your pages and images are encrypted on this device.
+      Your master password is never saved.
+      If you lose it, your encrypted pages cannot be recovered.
+    </div>
+
+  </form>
+</div>
+
+<header>
+  <h1>✦ Fornfraethi ✦</h1>
+  <p>Your offline corner of the internet.</p>
+</header>
+
+<div class="app">
+
+<aside>
+
+  <input
+    id="search"
+    placeholder="⌕ Search pages..."
+    oninput="renderPageList()"
+  >
+
+  <div class="section-title">PAGES</div>
+  <div id="pageList" class="page-list"></div>
+
+  <div class="toolbar">
+    <button onclick="newPage()">
+      <span class="icon">＋</span> New
+    </button>
+  </div>
+
+  <div class="section-title">DATA</div>
+
+  <div class="toolbar">
+    <button onclick="exportData()">
+      <span class="icon">⇧</span> Export
+    </button>
+
+    <button onclick="document.getElementById('importFile').click()">
+      <span class="icon">⇩</span> Import
+    </button>
+
+    <input
+      id="importFile"
+      type="file"
+      accept=".json,application/json"
+      class="hidden"
+      onchange="importData(event)"
+    >
+  </div>
+
+  <div class="toolbar">
+    <button onclick="lockVault()">
+      <span class="icon">▣</span> Lock
+    </button>
+  </div>
+
+  <div class="status" id="saveStatus">
+    Encrypted autosave enabled
+  </div>
+
+</aside>
+
+<main>
+
+<div id="viewer" class="panel">
+
+  <div id="pageTitle">Welcome!</div>
+
+  <div class="toolbar">
+    <button onclick="editPage()">
+      <span class="icon">✎</span> Edit
+    </button>
+
+    <button onclick="deletePage()">
+      <span class="icon">×</span> Delete
+    </button>
+  </div>
+
+  <div id="pageContent"></div>
+
+  <div class="backlinks" id="backlinks"></div>
+
+</div>
+
+<div id="editor" class="panel hidden">
+
+  <div class="editor">
+
+    <input id="editTitle" placeholder="Page title">
+
+    <div class="toolbar">
+      <button onclick="insertBold()"><b>B</b> Bold</button>
+      <button onclick="insertLink()">[[ Link ]]</button>
+      <button onclick="document.getElementById('imageInput').click()">
+        <span class="icon">▧</span> Add image
+      </button>
+
+      <input
+        id="imageInput"
+        type="file"
+        accept="image/*"
+        multiple
+        class="hidden"
+        onchange="addImages(event)"
+      >
+    </div>
+
+    <div class="status">
+      Images are inserted at your cursor position.
+      Save the page after adding images.
+    </div>
+
+    <textarea
+      id="editContent"
+      placeholder="Write something...
+
+Use **bold text** for emphasis.
+
+Use [[Page Name]] to link to another page.
+
+Images will appear here as you insert them."
+    ></textarea>
+
+    <div class="toolbar">
+      <button onclick="savePage()">
+        <span class="icon">▣</span> Save
+      </button>
+
+      <button onclick="cancelEdit()">Cancel</button>
+    </div>
+
+  </div>
+
+</div>
+
+</main>
+</div>
+
+<script>
+
+/* =========================================
+   FORNFRAETHI DATA
+========================================= */
+
+/*
+  IMPORTANT:
+  The old storage and encryption identifiers below
+  are intentionally preserved so existing vaults
+  and backups remain compatible.
+*/
+
+const LEGACY_STORAGE_KEY = "project-wiki-pages-v2";
+const OLD_ENCRYPTED_KEY = "eldunari-encrypted-v1";
+
+const VAULT_ITERATIONS = 600000;
+
+const DB_NAME = "eldunari-vault-db";
+const DB_VERSION = 1;
+const DB_STORE = "vault";
+const DB_KEY = "main";
+
+let pages = {};
+let images = {};
+
+let currentPage = null;
+let editingPage = null;
+
+let vaultPassword = null;
+let vaultSalt = null;
+let vaultMode = "unlock";
+
+let saveQueue = Promise.resolve();
+let database = null;
+
+
+/* =========================================
+   DEFAULT PAGES
+========================================= */
+
+function createDefaultPages() {
+  return {
+    "Welcome": {
+      title: "Welcome",
+      content:
+`Welcome to **Fornfraethi**!
+
+This is your personal offline wiki.
+
+You can create pages, connect them with links, and write whatever you like.
+
+Try clicking [[Example Page]] to see how wiki links work.`
+    },
+
+    "Example Page": {
+      title: "Example Page",
+      content:
+`This is an example page.
+
+You can use **bold text** and connect pages using [[Welcome]].
+
+Make this wiki your own!`
+    }
+  };
+}
+
+
+/* =========================================
+   VALIDATE VAULT DATA
+========================================= */
+
+function validatePages(data) {
+  if (
+    !data ||
+    typeof data !== "object" ||
+    Array.isArray(data)
+  ) {
+    throw new Error("Invalid wiki data.");
+  }
+
+  for (const [name, page] of Object.entries(data)) {
+    if (
+      !page ||
+      typeof page.title !== "string" ||
+      typeof page.content !== "string"
+    ) {
+      throw new Error("Invalid page data.");
+    }
+  }
+
+  return data;
+}
+
+
+function validateImages(data) {
+  if (
+    !data ||
+    typeof data !== "object" ||
+    Array.isArray(data)
+  ) {
+    throw new Error("Invalid image data.");
+  }
+
+  for (const [id, image] of Object.entries(data)) {
+    if (
+      !image ||
+      typeof image.data !== "string" ||
+      !/^data:image\/(jpeg|png|webp);base64,/i.test(image.data)
+    ) {
+      throw new Error("Invalid image data.");
+    }
+  }
+
+  return data;
+}
+
+
+function normalizeVaultData(data) {
+  /*
+    New backups contain:
+    { pages: {...}, images: {...} }
+
+    Old backups contain only:
+    { "Welcome": {...}, ... }
+
+    This keeps old backups compatible.
+  */
+
+  if (
+    data &&
+    typeof data === "object" &&
+    data.pages &&
+    typeof data.pages === "object"
+  ) {
+    return {
+      pages: validatePages(data.pages),
+      images: validateImages(data.images || {})
+    };
+  }
+
+  return {
+    pages: validatePages(data),
+    images: {}
+  };
+}
+
+
+/* =========================================
+   BASE64 HELPERS
+========================================= */
+
+function bytesToBase64(bytes) {
+  let binary = "";
+
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+
+  return btoa(binary);
+}
+
+
+function base64ToBytes(value) {
+  const binary = atob(value);
+
+  return Uint8Array.from(
+    binary,
+    character => character.charCodeAt(0)
+  );
+}
+
+
+/* =========================================
+   ENCRYPTION
+========================================= */
+
+async function deriveVaultKey(password, salt) {
+  const passwordBytes = new TextEncoder().encode(password);
+
+  const material = await crypto.subtle.importKey(
+    "raw",
+    passwordBytes,
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+
+  return crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: salt,
+      iterations: VAULT_ITERATIONS,
+      hash: "SHA-256"
+    },
+    material,
+    {
+      name: "AES-GCM",
+      length: 256
+    },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+
+async function encryptVaultData(data, password, salt) {
+  const iv = crypto.getRandomValues(
+    new Uint8Array(12)
+  );
+
+  const key = await deriveVaultKey(password, salt);
+
+  const plaintext = new TextEncoder().encode(
+    JSON.stringify(data)
+  );
+
+  const ciphertext = await crypto.subtle.encrypt(
+    {
+      name: "AES-GCM",
+      iv: iv,
+      additionalData: new TextEncoder().encode(
+        "eldunari-vault-v1"
+      )
+    },
+    key,
+    plaintext
+  );
+
+  return {
+    format: "eldunari-encrypted-backup",
+    version: 1,
+    kdf: "PBKDF2-SHA-256",
+    iterations: VAULT_ITERATIONS,
+    cipher: "AES-256-GCM",
+    salt: bytesToBase64(salt),
+    iv: bytesToBase64(iv),
+    data: bytesToBase64(
+      new Uint8Array(ciphertext)
+    )
+  };
+}
+
+
+async function decryptVaultData(envelope, password) {
+  if (
+    !envelope ||
+    envelope.format !== "eldunari-encrypted-backup" ||
+    envelope.version !== 1 ||
+    envelope.kdf !== "PBKDF2-SHA-256" ||
+    envelope.cipher !== "AES-256-GCM" ||
+    envelope.iterations !== VAULT_ITERATIONS
+  ) {
+    throw new Error("Unsupported backup format.");
+  }
+
+  const salt = base64ToBytes(envelope.salt);
+  const iv = base64ToBytes(envelope.iv);
+  const ciphertext = base64ToBytes(envelope.data);
+
+  if (salt.length !== 16 || iv.length !== 12) {
+    throw new Error("Invalid encryption data.");
+  }
+
+  const key = await deriveVaultKey(password, salt);
+
+  const plaintext = await crypto.subtle.decrypt(
+    {
+      name: "AES-GCM",
+      iv: iv,
+      additionalData: new TextEncoder().encode(
+        "eldunari-vault-v1"
+      )
+    },
+    key,
+    ciphertext
+  );
+
+  const data = JSON.parse(
+    new TextDecoder().decode(plaintext)
+  );
+
+  return normalizeVaultData(data);
+}
+
+
+/* =========================================
+   INDEXEDDB STORAGE
+========================================= */
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    request.onupgradeneeded = () => {
+      const db = request.result;
+
+      if (!db.objectStoreNames.contains(DB_STORE)) {
+        db.createObjectStore(DB_STORE);
+      }
+    };
+
+    request.onsuccess = () => {
+      database = request.result;
+      resolve(database);
+    };
+
+    request.onerror = () => {
+      reject(request.error || new Error("Could not open database."));
+    };
+  });
+}
+
+
+function readStoredVault() {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(
+      DB_STORE,
+      "readonly"
+    );
+
+    const request = transaction
+      .objectStore(DB_STORE)
+      .get(DB_KEY);
+
+    request.onsuccess = () => resolve(request.result || null);
+
+    request.onerror = () => {
+      reject(request.error || new Error("Could not read vault."));
+    };
+  });
+}
+
+
+function writeStoredVault(envelope) {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(
+      DB_STORE,
+      "readwrite"
+    );
+
+    transaction.objectStore(DB_STORE).put(
+      envelope,
+      DB_KEY
+    );
+
+    transaction.oncomplete = () => resolve();
+
+    transaction.onerror = () => {
+      reject(transaction.error || new Error("Could not save vault."));
+    };
+
+    transaction.onabort = () => {
+      reject(transaction.error || new Error("Vault save was cancelled."));
+    };
+  });
+}
+
+
+/* =========================================
+   ENCRYPTED AUTOSAVE
+========================================= */
+
+async function saveData() {
+  if (!vaultPassword || !vaultSalt) return;
+
+  const snapshot = JSON.stringify({
+    pages: pages,
+    images: images
+  });
+
+  const password = vaultPassword;
+  const salt = vaultSalt.slice();
+
+  saveQueue = saveQueue
+    .catch(() => {})
+    .then(async () => {
+
+      const envelope = await encryptVaultData(
+        JSON.parse(snapshot),
+        password,
+        salt
+      );
+
+      await writeStoredVault(envelope);
+
+      document.getElementById("saveStatus").textContent =
+        "✓ Encrypted and saved locally";
+
+    });
+
+  try {
+    await saveQueue;
+  } catch (error) {
+    console.error("Save failed:", error);
+
+    document.getElementById("saveStatus").textContent =
+      "Save failed — please export a backup";
+
+    throw error;
+  }
+}
+
+
+/* =========================================
+   VAULT PASSWORD SCREEN
+========================================= */
+
+function setVaultMode(mode) {
+  vaultMode = mode;
+
+  const confirmInput =
+    document.getElementById("vaultConfirm");
+
+  const message =
+    document.getElementById("vaultMessage");
+
+  const button =
+    document.getElementById("vaultButton");
+
+  if (mode === "create") {
+    message.textContent =
+      "Create a master password for your Fornfraethi vault.";
+
+    confirmInput.classList.remove("hidden");
+    confirmInput.required = true;
+
+    button.textContent = "Create Vault";
+
+  } else {
+    message.textContent =
+      "Enter your master password to unlock Fornfraethi.";
+
+    confirmInput.classList.add("hidden");
+    confirmInput.required = false;
+
+    button.textContent = "Unlock";
+  }
+}
+
+
+async function bootVault() {
+  if (!window.crypto || !crypto.subtle) {
+    document.getElementById("vaultMessage").textContent =
+      "Secure encryption is unavailable. Please open Fornfraethi through its HTTPS website.";
+
+    document.getElementById("vaultButton").disabled = true;
+    return;
+  }
+
+  if (!window.indexedDB) {
+    document.getElementById("vaultMessage").textContent =
+      "This browser does not support the storage required by Fornfraethi.";
+
+    document.getElementById("vaultButton").disabled = true;
+    return;
+  }
+
+  try {
+    await openDatabase();
+
+    const stored = await readStoredVault();
+
+    const oldEncrypted = localStorage.getItem(
+      OLD_ENCRYPTED_KEY
+    );
+
+    setVaultMode(
+      stored || oldEncrypted ? "unlock" : "create"
+    );
+
+  } catch (error) {
+    console.error(error);
+
+    document.getElementById("vaultMessage").textContent =
+      "Could not open Fornfraethi storage. Please try another browser.";
+    document.getElementById("vaultButton").disabled = true;
+  }
+}
+
+
+/* =========================================
+   UNLOCK OR CREATE VAULT
+========================================= */
+
+document.getElementById("vaultForm").addEventListener(
+  "submit",
+  async event => {
+
+    event.preventDefault();
+
+    const password =
+      document.getElementById("vaultPassword").value;
+
+    const confirmation =
+      document.getElementById("vaultConfirm").value;
+
+    const errorBox =
+      document.getElementById("vaultError");
+
+    const button =
+      document.getElementById("vaultButton");
+
+    errorBox.textContent = "";
+    button.disabled = true;
+
+    try {
+
+      if (vaultMode === "create") {
+
+        if (password.length < 10) {
+          throw new Error(
+            "Use a password with at least 10 characters."
+          );
+        }
+
+        if (password !== confirmation) {
+          throw new Error("The passwords do not match.");
+        }
+
+        const oldData = localStorage.getItem(
+          LEGACY_STORAGE_KEY
+        );
+
+        if (oldData) {
+          pages = validatePages(JSON.parse(oldData));
+        } else {
+          pages = createDefaultPages();
+        }
+
+        images = {};
+        vaultPassword = password;
+
+        vaultSalt = crypto.getRandomValues(
+          new Uint8Array(16)
+        );
+
+        await saveData();
+
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+
+      } else {
+
+        let envelope = await readStoredVault();
+
+        /*
+          If the old encrypted localStorage vault
+          exists but IndexedDB has no vault yet,
+          unlock the old vault and migrate it.
+        */
+
+        const migratingOldVault = !envelope;
+
+        if (migratingOldVault) {
+          const oldEncrypted = localStorage.getItem(
+            OLD_ENCRYPTED_KEY
+          );
+
+          if (!oldEncrypted) {
+            throw new Error("No saved vault was found.");
+          }
+
+          envelope = JSON.parse(oldEncrypted);
+        }
+
+        const decrypted = await decryptVaultData(
+          envelope,
+          password
+        );
+
+        pages = decrypted.pages;
+        images = decrypted.images;
+
+        vaultPassword = password;
+        vaultSalt = base64ToBytes(envelope.salt);
+
+        if (migratingOldVault) {
+          await saveData();
+          localStorage.removeItem(OLD_ENCRYPTED_KEY);
+        }
+      }
+
+      document.getElementById("vaultGate")
+        .classList.add("hidden");
+
+      document.getElementById("vaultPassword").value = "";
+      document.getElementById("vaultConfirm").value = "";
+
+      renderPageList();
+
+      const firstPage = Object.keys(pages)[0];
+
+      if (firstPage) {
+        showPage(firstPage);
+      } else {
+        newPage();
+      }
+
+    } catch (error) {
+
+      console.error(error);
+
+      errorBox.textContent =
+        vaultMode === "unlock"
+          ? "Incorrect password or damaged vault."
+          : error.message;
+
+    } finally {
+      button.disabled = false;
+    }
+
+  }
+);
+
+
+/* =========================================
+   LOCK VAULT
+========================================= */
+
+async function lockVault() {
+  if (!vaultPassword) return;
+
+  try {
+    await saveQueue;
+  } catch (error) {
+    alert("The latest changes may not have saved. Export a backup before locking.");
+    return;
+  }
+
+  vaultPassword = null;
+  vaultSalt = null;
+
+  pages = {};
+  images = {};
+
+  currentPage = null;
+  editingPage = null;
+
+  document.getElementById("pageList").innerHTML = "";
+  document.getElementById("pageTitle").textContent = "Locked";
+  document.getElementById("pageContent").textContent = "";
+  document.getElementById("backlinks").textContent = "";
+
+  document.getElementById("viewer").classList.remove("hidden");
+  document.getElementById("editor").classList.add("hidden");
+
+  document.getElementById("vaultPassword").value = "";
+  document.getElementById("vaultConfirm").value = "";
+  document.getElementById("vaultError").textContent = "";
+
+  setVaultMode("unlock");
+
+  document.getElementById("vaultGate")
+    .classList.remove("hidden");
+}
+
+
+/* =========================================
+   PAGE LIST AND SEARCH
+========================================= */
+
+function renderPageList() {
+  const list = document.getElementById("pageList");
+
+  const query = document.getElementById("search")
+    .value.toLowerCase();
+
+  list.innerHTML = "";
+
+  Object.keys(pages)
+    .sort((a, b) => a.localeCompare(b))
+    .filter(name => {
+      return name.toLowerCase().includes(query) ||
+        pages[name].content.toLowerCase().includes(query);
+    })
+    .forEach(name => {
+
+      const button = document.createElement("button");
+
+      button.className = "page-link" +
+        (name === currentPage ? " active" : "");
+
+      button.textContent = "▸ " + name;
+      button.onclick = () => showPage(name);
+
+      list.appendChild(button);
+
+    });
+}
+
+
+/* =========================================
+   DISPLAY PAGE
+========================================= */
+
+function showPage(name) {
+  if (!pages[name]) return;
+
+  currentPage = name;
+  editingPage = null;
+
+  document.getElementById("viewer")
+    .classList.remove("hidden");
+
+  document.getElementById("editor")
+    .classList.add("hidden");
+
+  document.getElementById("pageTitle").textContent =
+    pages[name].title;
+
+  document.getElementById("pageContent").innerHTML =
+    formatContent(pages[name].content);
+
+  renderBacklinks(name);
+  renderPageList();
+}
+
+
+/* =========================================
+   TEXT FORMATTING AND IMAGES
+========================================= */
+
+function escapeHTML(text) {
+  return text.replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+
+function formatContent(text) {
+  let safe = escapeHTML(text);
+
+  safe = safe.replace(/\[\[(.+?)\]\]/g, (_, name) => {
+    const safeName = name.replace(/"/g, "&quot;");
+
+    return `<a class="wiki-link" href="#" data-page="${safeName}">${name}</a>`;
+  });
+
+  safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+
+  /*
+    Image markers look like:
+    {{image:IMAGE_ID}}
+
+    The actual image data is stored separately
+    inside the encrypted vault.
+  */
+
+  safe = safe.replace(
+    /\{\{image:([a-zA-Z0-9_-]+)\}\}/g,
+    (_, id) => {
+
+      const image = images[id];
+
+      if (!image) return "";
+
+      const safeName = escapeHTML(image.name || "Image");
+
+      return `
+        <figure class="wiki-image">
+          <img
+            src="${image.data}"
+            alt="${safeName}"
+            loading="lazy"
+          >
+          <figcaption>${safeName}</figcaption>
+        </figure>
+      `;
+    }
+  );
+
+  return safe;
+}
+
+
+/* =========================================
+   WIKI LINK CLICKING
+========================================= */
+
+document.getElementById("pageContent").addEventListener(
+  "click",
+  event => {
+
+    const link = event.target.closest("[data-page]");
+
+    if (!link) return;
+
+    event.preventDefault();
+
+    const name = link.dataset.page;
+
+    if (!pages[name]) {
+
+      if (confirm(`"${name}" doesn't exist. Create it?`)) {
+
+        pages[name] = {
+          title: name,
+          content: ""
+        };
+
+        saveData().then(() => {
+          showPage(name);
+          editPage();
+        }).catch(() => {
+          alert("Could not save the new page.");
+        });
+
+      }
+
+    } else {
+      showPage(name);
+    }
+
+  }
+);
+
+
+/* =========================================
+   NEW PAGE
+========================================= */
+
+function newPage() {
+  editingPage = null;
+
+  document.getElementById("editTitle").value = "";
+  document.getElementById("editContent").value = "";
+
+  document.getElementById("viewer")
+    .classList.add("hidden");
+
+  document.getElementById("editor")
+    .classList.remove("hidden");
+
+  document.getElementById("editTitle").focus();
+}
+
+
+/* =========================================
+   EDIT PAGE
+========================================= */
+
+function editPage() {
+  if (!currentPage) return;
+
+  editingPage = currentPage;
+
+  document.getElementById("editTitle").value =
+    pages[currentPage].title;
+
+  document.getElementById("editContent").value =
+    pages[currentPage].content;
+
+  document.getElementById("viewer")
+    .classList.add("hidden");
+
+  document.getElementById("editor")
+    .classList.remove("hidden");
+}
+
+
+/* =========================================
+   IMAGE COMPRESSION
+========================================= */
+
+function loadImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(image);
+    };
+
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("This image could not be opened."));
+    };
+
+    image.src = url;
+  });
+}
+
+
+async function compressImage(file) {
+  const image = await loadImageFile(file);
+
+  const maxDimension = 1600;
+
+  let width = image.naturalWidth;
+  let height = image.naturalHeight;
+
+  if (!width || !height) {
+    throw new Error("Invalid image dimensions.");
+  }
+
+  const scale = Math.min(
+    1,
+    maxDimension / Math.max(width, height)
+  );
+
+  width = Math.max(1, Math.round(width * scale));
+  height = Math.max(1, Math.round(height * scale));
+
+  const canvas = document.createElement("canvas");
+
+  canvas.width = width;
+  canvas.height = height;
+
+  const context = canvas.getContext("2d");
+
+  if (!context) {
+    throw new Error("Could not process this image.");
+  }
+
+  context.drawImage(image, 0, 0, width, height);
+
+  /*
+    JPEG compression keeps photographs compact.
+    The original filename is kept as the caption.
+  */
+
+  return canvas.toDataURL("image/jpeg", 0.82);
+}
+
+
+/* =========================================
+   ADD IMAGES TO A PAGE
+========================================= */
+
+function insertAtCursor(textarea, text) {
+  const start = textarea.selectionStart;
+  const end = textarea.selectionEnd;
+
+  const before = textarea.value.slice(0, start);
+  const after = textarea.value.slice(end);
+
+  const prefix = before && !before.endsWith("\n") ? "\n" : "";
+  const suffix = after && !after.startsWith("\n") ? "\n" : "";
+
+  const insertion = prefix + text + suffix;
+
+  textarea.setRangeText(
+    insertion,
+    start,
+    end,
+    "end"
+  );
+
+  textarea.focus();
+}
+
+
+async function addImages(event) {
+  const files = Array.from(event.target.files || []);
+
+  if (!files.length) return;
+
+  const textarea = document.getElementById("editContent");
+
+  const button = document.querySelector(
+    'button[onclick*="imageInput"]'
+  );
+
+  if (button) button.disabled = true;
+
+  let added = 0;
+  let failed = 0;
+
+  try {
+
+    for (const file of files) {
+
+      if (!file.type.startsWith("image/")) {
+        failed++;
+        continue;
+      }
+
+      try {
+        const data = await compressImage(file);
+
+        const id = (
+          crypto.randomUUID
+            ? crypto.randomUUID()
+            : "img_" + Date.now() + "_" + Math.random().toString(36).slice(2)
+        ).replace(/-/g, "_");
+
+        images[id] = {
+          name: file.name || "Image",
+          data: data
+        };
+
+        insertAtCursor(
+          textarea,
+          `{{image:${id}}}`
+        );
+
+        added++;
+
+      } catch (error) {
+        console.error(error);
+        failed++;
+      }
+    }
+
+    if (added) {
+      document.getElementById("saveStatus").textContent =
+        `${added} image(s) added — save the page to keep them`;
+    }
+
+    if (failed) {
+      alert(`${failed} image(s) could not be added.`);
+    }
+
+  } finally {
+    if (button) button.disabled = false;
+    event.target.value = "";
+  }
+}
+
+
+/* =========================================
+   REMOVE UNUSED IMAGES
+========================================= */
+
+function removeUnusedImages() {
+  const used = new Set();
+
+  for (const page of Object.values(pages)) {
+    const matches = page.content.matchAll(
+      /\{\{image:([a-zA-Z0-9_-]+)\}\}/g
+    );
+
+    for (const match of matches) {
+      used.add(match[1]);
+    }
+  }
+
+  for (const id of Object.keys(images)) {
+    if (!used.has(id)) {
+      delete images[id];
+    }
+  }
+}
+
+
+/* =========================================
+   SAVE PAGE
+========================================= */
+
+async function savePage() {
+  const title = document.getElementById("editTitle")
+    .value.trim();
+
+  const content = document.getElementById("editContent")
+    .value;
+
+  if (!title) {
+    alert("Please give your page a title!");
+    return;
+  }
+
+  const previousPages = JSON.stringify(pages);
+  const previousImages = JSON.stringify(images);
+
+  if (editingPage && editingPage !== title) {
+    delete pages[editingPage];
+  }
+
+  pages[title] = { title, content };
+
+  removeUnusedImages();
+
+  try {
+    await saveData();
+    showPage(title);
+  } catch (error) {
+    pages = JSON.parse(previousPages);
+    images = JSON.parse(previousImages);
+
+    alert("Your page could not be saved. Please try exporting a backup.");
+  }
+}
+
+
+/* =========================================
+   CANCEL EDITING
+========================================= */
+
+function cancelEdit() {
+  if (currentPage && pages[currentPage]) {
+    showPage(currentPage);
+  } else {
+    document.getElementById("editor")
+      .classList.add("hidden");
+
+    document.getElementById("viewer")
+      .classList.remove("hidden");
+  }
+}
+
+
+/* =========================================
+   DELETE PAGE
+========================================= */
+
+async function deletePage() {
+  if (!currentPage) return;
+
+  if (!confirm(
+    `Delete "${currentPage}"? This cannot be undone.`
+  )) {
+    return;
+  }
+
+  const previousPages = JSON.stringify(pages);
+  const previousImages = JSON.stringify(images);
+
+  delete pages[currentPage];
+  currentPage = null;
+
+  removeUnusedImages();
+
+  try {
+    await saveData();
+  } catch (error) {
+    pages = JSON.parse(previousPages);
+    images = JSON.parse(previousImages);
+
+    alert("The change could not be saved.");
+    return;
+  }
+
+  renderPageList();
+
+  const first = Object.keys(pages)[0];
+
+  if (first) {
+    showPage(first);
+  } else {
+
+    document.getElementById("pageTitle").textContent =
+      "No pages yet";
+
+    document.getElementById("pageContent").textContent =
+      "Create a new page to get started!";
+
+    document.getElementById("backlinks").textContent = "";
+
+  }
+}
+
+
+/* =========================================
+   BACKLINKS
+========================================= */
+
+function renderBacklinks(name) {
+  const linkedFrom = Object.keys(pages).filter(page => {
+
+    if (page === name) return false;
+
+    const escaped = name.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+
+    return new RegExp(
+      "\\[\\[" + escaped + "\\]\\]",
+      "i"
+    ).test(pages[page].content);
+
+  });
+
+  const area = document.getElementById("backlinks");
+
+  area.innerHTML = "<strong>Linked from:</strong> ";
+
+  if (!linkedFrom.length) {
+    area.append("No backlinks yet.");
+    return;
+  }
+
+  linkedFrom.forEach((page, index) => {
+
+    const button = document.createElement("a");
+
+    button.href = "#";
+    button.textContent = page;
+    button.className = "wiki-link";
+
+    button.onclick = event => {
+      event.preventDefault();
+      showPage(page);
+    };
+
+    if (index) area.append(", ");
+
+    area.appendChild(button);
+
+  });
+}
+
+
+/* =========================================
+   BOLD BUTTON
+========================================= */
+
+function insertBold() {
+  const textarea = document.getElementById("editContent");
+
+  const start = textarea.selectionStart;
+  const end = textarea.selectionEnd;
+
+  const value = textarea.value;
+
+  const selected = value.slice(start, end) || "bold text";
+
+  const replacement = `**${selected}**`;
+
+  textarea.setRangeText(
+    replacement,
+    start,
+    end,
+    "select"
+  );
+
+  textarea.focus();
+}
+
+
+/* =========================================
+   WIKI LINK BUTTON
+========================================= */
+
+function insertLink() {
+  const textarea = document.getElementById("editContent");
+
+  const start = textarea.selectionStart;
+  const end = textarea.selectionEnd;
+
+  const value = textarea.value;
+
+  const selected = value.slice(start, end) || "Page Name";
+
+  const replacement = `[[${selected}]]`;
+
+  textarea.setRangeText(
+    replacement,
+    start,
+    end,
+    "select"
+  );
+
+  textarea.focus();
+}
+
+
+/* =========================================
+   EXPORT ENCRYPTED BACKUP
+========================================= */
+
+async function exportData() {
+  if (!vaultPassword) return;
+
+  try {
+
+    await saveQueue;
+
+    const backup = await encryptVaultData(
+      {
+        pages: pages,
+        images: images
+      },
+      vaultPassword,
+      vaultSalt
+    );
+
+    const blob = new Blob(
+      [JSON.stringify(backup, null, 2)],
+      { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "Fornfraethi-encrypted-backup.json";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    document.getElementById("saveStatus").textContent =
+      "✓ Encrypted pages and images exported";
+
+  } catch (error) {
+    console.error(error);
+    alert("Could not create encrypted backup.");
+  }
+}
+
+
+/* =========================================
+   IMPORT ENCRYPTED BACKUP
+========================================= */
+
+async function importData(event) {
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  try {
+
+    const envelope = JSON.parse(
+      await file.text()
+    );
+
+    const imported = await decryptVaultData(
+      envelope,
+      vaultPassword
+    );
+
+    if (!confirm(
+      "Import this backup? It will replace your current pages and images."
+    )) {
+      return;
+    }
+
+    const importedSalt = base64ToBytes(envelope.salt);
+
+    const previousPages = pages;
+    const previousImages = images;
+    const previousSalt = vaultSalt;
+
+    pages = imported.pages;
+    images = imported.images;
+    vaultSalt = importedSalt;
+
+    try {
+      await saveData();
+    } catch (error) {
+      pages = previousPages;
+      images = previousImages;
+      vaultSalt = previousSalt;
+      throw error;
+    }
+
+    renderPageList();
+
+    const first = Object.keys(pages)[0];
+
+    if (first) {
+      showPage(first);
+    } else {
+      newPage();
+    }
+
+    alert("Encrypted backup imported!");
+
+  } catch (error) {
+
+    console.error(error);
+
+    alert(
+      "Could not import this backup. " +
+      "Check that it is a Fornfraethi backup " +
+      "and that you entered the correct password."
+    );
+
+  } finally {
+    event.target.value = "";
+  }
+}
+
+
+/* =========================================
+   START FORNFRAETHI
+========================================= */
+
+bootVault();
+
+</script>
+
+</body>
+</html>
