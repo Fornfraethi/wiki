@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -355,6 +354,13 @@ textarea {
     oninput="renderPageList()"
   >
 
+  <div class="section-title">WIKIS</div>
+  <select id="wikiSelect" onchange="switchWiki(this.value)" aria-label="Choose wiki" style="width:100%; margin:8px 0; padding:9px; background:var(--panel2); color:var(--text); border:2px solid var(--border); border-radius:9px;"></select>
+  <div class="toolbar">
+    <button onclick="createWiki()"><span class="icon">＋</span> New wiki</button>
+    <button onclick="renameWiki()">Rename</button>
+  </div>
+
   <div class="section-title">PAGES</div>
   <div id="pageList" class="page-list"></div>
 
@@ -497,6 +503,8 @@ const DB_KEY = "main";
 
 let pages = {};
 let images = {};
+let wikis = [];
+let activeWikiId = null;
 
 let currentPage = null;
 let editingPage = null;
@@ -518,25 +526,132 @@ function createDefaultPages() {
     "Welcome": {
       title: "Welcome",
       content:
-`Welcome to **Fornfraethi**!
+`Welcome to **Fornfraethi** — your personal wiki library!
 
-This is your personal offline wiki.
+This first wiki is the official guide to Fornfraethi.
 
-You can create pages, connect them with links, and write whatever you like.
+Start with [[Getting Started]] to learn how to use your archive.
 
-Try clicking [[Example Page]] to see how wiki links work.`
+You can create other independent wikis for subjects such as mythology, history, or bestiaries.`
     },
-
-    "Example Page": {
-      title: "Example Page",
+    "Getting Started": {
+      title: "Getting Started",
       content:
-`This is an example page.
+`# Getting Started
 
-You can use **bold text** and connect pages using [[Welcome]].
+Fornfraethi lets you create and organise separate wikis in one private vault.
 
-Make this wiki your own!`
+- Use **New wiki** to create another wiki.
+- Use **New** to add a page to the selected wiki.
+- Use **[[Page Name]]** to link pages together.
+- Use **Add image** to insert an image.
+- Use **Export** to make an encrypted backup.
+
+Your vault is encrypted on this device. Publishing will be a separate action, and only pages you choose to publish will be sent.`
+    },
+    "About Fornfraethi": {
+      title: "About Fornfraethi",
+      content:
+`Fornfraethi is a personal wiki and publishing space for collecting knowledge.
+
+This wiki is its own guide: it will explain how to use Fornfraethi, configure it, and publish other wikis.`
     }
   };
+}
+
+function makeWiki(name, pageData = createDefaultPages(), imageData = {}) {
+  return {
+    id: "wiki-" + crypto.randomUUID(),
+    name,
+    pages: pageData,
+    images: imageData
+  };
+}
+
+function setActiveWiki(id) {
+  const wiki = wikis.find(item => item.id === id);
+  if (!wiki) return false;
+  activeWikiId = wiki.id;
+  pages = wiki.pages;
+  images = wiki.images;
+  currentPage = null;
+  editingPage = null;
+  return true;
+}
+
+function syncActiveWiki() {
+  const wiki = wikis.find(item => item.id === activeWikiId);
+  if (wiki) {
+    wiki.pages = pages;
+    wiki.images = images;
+  }
+}
+
+function renderWikiControls() {
+  const select = document.getElementById("wikiSelect");
+  if (!select) return;
+  select.innerHTML = "";
+  for (const wiki of wikis) {
+    const option = document.createElement("option");
+    option.value = wiki.id;
+    option.textContent = wiki.name;
+    select.appendChild(option);
+  }
+  select.value = activeWikiId || "";
+}
+
+async function switchWiki(id) {
+  if (id === activeWikiId || !wikis.some(w => w.id === id)) return;
+  if (!document.getElementById("editor").classList.contains("hidden")) {
+    if (!confirm("Discard the unsaved page edit and switch wikis?")) {
+      renderWikiControls();
+      return;
+    }
+  }
+  syncActiveWiki();
+  setActiveWiki(id);
+  renderWikiControls();
+  renderPageList();
+  const first = Object.keys(pages).sort((a,b) => a.localeCompare(b))[0];
+  if (first) showPage(first);
+  else newPage();
+  await saveData();
+}
+
+async function createWiki() {
+  if (!document.getElementById("editor").classList.contains("hidden")) {
+    if (!confirm("Discard the unsaved page edit and create a new wiki?")) return;
+  }
+  const name = prompt("Name your new wiki:");
+  if (!name || !name.trim()) return;
+  const cleanName = name.trim();
+  if (wikis.some(w => w.name.toLowerCase() === cleanName.toLowerCase())) {
+    alert("A wiki with that name already exists.");
+    return;
+  }
+  syncActiveWiki();
+  const wiki = makeWiki(cleanName, {}, {});
+  wikis.push(wiki);
+  setActiveWiki(wiki.id);
+  await saveData();
+  renderWikiControls();
+  renderPageList();
+  newPage();
+}
+
+async function renameWiki() {
+  const wiki = wikis.find(item => item.id === activeWikiId);
+  if (!wiki) return;
+  const name = prompt("Rename this wiki:", wiki.name);
+  if (!name || !name.trim()) return;
+  const cleanName = name.trim();
+  if (wikis.some(w => w.id !== wiki.id && w.name.toLowerCase() === cleanName.toLowerCase())) {
+    alert("A wiki with that name already exists.");
+    return;
+  }
+  wiki.name = cleanName;
+  await saveData();
+  renderWikiControls();
 }
 
 
@@ -591,34 +706,33 @@ function validateImages(data) {
 
 
 function normalizeVaultData(data) {
-  /*
-    New backups contain:
-    { pages: {...}, images: {...} }
-
-    Old backups contain only:
-    { "Welcome": {...}, ... }
-
-    This keeps old backups compatible.
-  */
-
-  if (
-    data &&
-    typeof data === "object" &&
-    data.pages &&
-    typeof data.pages === "object"
-  ) {
-    return {
-      pages: validatePages(data.pages),
-      images: validateImages(data.images || {})
-    };
+  // Current multi-wiki format.
+  if (data && Array.isArray(data.wikis)) {
+    const normalizedWikis = data.wikis.map((wiki, index) => {
+      if (!wiki || typeof wiki.name !== "string") throw new Error("Invalid wiki data.");
+      return {
+        id: typeof wiki.id === "string" ? wiki.id : "wiki-imported-" + index,
+        name: wiki.name,
+        pages: validatePages(wiki.pages || {}),
+        images: validateImages(wiki.images || {})
+      };
+    });
+    if (!normalizedWikis.length) normalizedWikis.push(makeWiki("Fornfraethi", createDefaultPages(), {}));
+    const active = normalizedWikis.some(w => w.id === data.activeWikiId)
+      ? data.activeWikiId : normalizedWikis[0].id;
+    const selected = normalizedWikis.find(w => w.id === active);
+    return { wikis: normalizedWikis, activeWikiId: active, pages: selected.pages, images: selected.images };
   }
 
-  return {
-    pages: validatePages(data),
-    images: {}
-  };
-}
+  // Older encrypted backups and existing vaults are preserved as the first wiki.
+  if (data && typeof data === "object" && data.pages && typeof data.pages === "object") {
+    const first = makeWiki("Fornfraethi", validatePages(data.pages), validateImages(data.images || {}));
+    return { wikis: [first], activeWikiId: first.id, pages: first.pages, images: first.images };
+  }
 
+  const first = makeWiki("Fornfraethi", validatePages(data), {});
+  return { wikis: [first], activeWikiId: first.id, pages: first.pages, images: first.images };
+}
 
 /* =========================================
    BASE64 HELPERS
@@ -838,9 +952,12 @@ function writeStoredVault(envelope) {
 async function saveData() {
   if (!vaultPassword || !vaultSalt) return;
 
+  syncActiveWiki();
   const snapshot = JSON.stringify({
-    pages: pages,
-    images: images
+    format: "fornfraethi-multi-wiki",
+    version: 1,
+    wikis: wikis,
+    activeWikiId: activeWikiId
   });
 
   const password = vaultPassword;
@@ -1003,6 +1120,11 @@ document.getElementById("vaultForm").addEventListener(
         }
 
         images = {};
+        const firstWiki = makeWiki("Fornfraethi", pages, images);
+        wikis = [firstWiki];
+        activeWikiId = firstWiki.id;
+        pages = firstWiki.pages;
+        images = firstWiki.images;
         vaultPassword = password;
 
         vaultSalt = crypto.getRandomValues(
@@ -1042,8 +1164,9 @@ document.getElementById("vaultForm").addEventListener(
           password
         );
 
-        pages = decrypted.pages;
-        images = decrypted.images;
+        wikis = decrypted.wikis;
+        activeWikiId = decrypted.activeWikiId;
+        setActiveWiki(activeWikiId);
 
         vaultPassword = password;
         vaultSalt = base64ToBytes(envelope.salt);
@@ -1060,6 +1183,7 @@ document.getElementById("vaultForm").addEventListener(
       document.getElementById("vaultPassword").value = "";
       document.getElementById("vaultConfirm").value = "";
 
+      renderWikiControls();
       renderPageList();
 
       const firstPage = Object.keys(pages)[0];
@@ -1106,6 +1230,8 @@ async function lockVault() {
 
   pages = {};
   images = {};
+  wikis = [];
+  activeWikiId = null;
 
   currentPage = null;
   editingPage = null;
@@ -1743,12 +1869,15 @@ async function exportData() {
 
   try {
 
+    syncActiveWiki();
     await saveQueue;
 
     const backup = await encryptVaultData(
       {
-        pages: pages,
-        images: images
+        format: "fornfraethi-multi-wiki",
+        version: 1,
+        wikis: wikis,
+        activeWikiId: activeWikiId
       },
       vaultPassword,
       vaultSalt
@@ -1810,23 +1939,29 @@ async function importData(event) {
 
     const importedSalt = base64ToBytes(envelope.salt);
 
+    const previousWikis = wikis;
+    const previousActiveWikiId = activeWikiId;
     const previousPages = pages;
     const previousImages = images;
     const previousSalt = vaultSalt;
 
-    pages = imported.pages;
-    images = imported.images;
+    wikis = imported.wikis;
+    activeWikiId = imported.activeWikiId;
+    setActiveWiki(activeWikiId);
     vaultSalt = importedSalt;
 
     try {
       await saveData();
     } catch (error) {
+      wikis = previousWikis;
+      activeWikiId = previousActiveWikiId;
       pages = previousPages;
       images = previousImages;
       vaultSalt = previousSalt;
       throw error;
     }
 
+    renderWikiControls();
     renderPageList();
 
     const first = Object.keys(pages)[0];
