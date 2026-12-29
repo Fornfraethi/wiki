@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fornfraethi — Multi-Wiki Edition 2</title>
+<title>Fornfraethi — Multi-Wiki Edition 3</title>
 
 <style>
 @font-face {
@@ -23,7 +23,7 @@
   --muted: #91a9cc;
   --accent: #82b8ff;
   --accent2: #b6d5ff;
-  --danger: #ff8296; 
+  --danger: #ff8296;
 }
 
 * { box-sizing: border-box; }
@@ -408,6 +408,11 @@ textarea {
     <p class="small-note">Choose which pages may be included when you publish this wiki. Nothing is uploaded yet.</p>
     <div id="publishPageList"></div>
     <div class="small-note" id="publishCount">0 pages selected</div>
+    <div class="toolbar" style="margin-top:12px">
+      <button id="publishButton" onclick="publishActiveWiki()">⇧ Publish selected pages</button>
+    </div>
+    <div class="small-note">Publishing sends only checked pages and the images/fonts they use. Your vault password and private pages are never sent.</div>
+    <div class="status" id="publishStatus" role="status" aria-live="polite">Not published from this device yet.</div>
   </details>
 
   <div class="section-title">PAGES</div>
@@ -847,6 +852,129 @@ function updatePublishCount() {
   const total = Object.keys(pages).length;
   document.getElementById("publishCount").textContent = `${count} of ${total} pages selected for a future publish`;
 }
+
+/* =========================================
+   SECURE GITHUB PUBLISHING
+========================================= */
+
+const PUBLISH_ENDPOINT_KEY = "fornfraethi-publisher-endpoint-v1";
+const PUBLISH_OWNER = "Fornfraethi";
+const PUBLISH_MAIN_REPO = "wiki";
+const PUBLISH_CONTENT_REPO = "WikiPages-backend";
+
+function publishSlug(value) {
+  return String(value || "wiki")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 70) || "wiki";
+}
+
+function collectPublishedPayload(wiki) {
+  const selectedNames = Array.isArray(wiki.publishPages)
+    ? [...new Set(wiki.publishPages)].filter(name => Object.prototype.hasOwnProperty.call(wiki.pages, name))
+    : [];
+  if (!selectedNames.length) throw new Error("Select at least one page to publish.");
+
+  const selectedPages = selectedNames.map(name => ({
+    title: wiki.pages[name].title,
+    content: wiki.pages[name].content
+  }));
+
+  const imageIds = new Set();
+  for (const page of selectedPages) {
+    for (const match of page.content.matchAll(/\{\{image:([a-zA-Z0-9_-]+)\}\}/g)) imageIds.add(match[1]);
+  }
+  const selectedImages = {};
+  for (const id of imageIds) {
+    const image = wiki.images[id];
+    if (image && typeof image.data === "string") selectedImages[id] = image;
+  }
+
+  const appearance = normalizeAppearance(wiki.appearance);
+  const customFont = appearance.fontFamily === "custom" && appearance.customFontData
+    ? { name: appearance.customFontName, data: appearance.customFontData }
+    : null;
+
+  return {
+    wikiName: wiki.name,
+    pages: selectedPages,
+    images: selectedImages,
+    appearance: {
+      theme: appearance.theme,
+      fontFamily: appearance.fontFamily,
+      fontSize: appearance.fontSize
+    },
+    customFont
+  };
+}
+
+async function publishActiveWiki() {
+  const wiki = getActiveWiki();
+  if (!wiki) return;
+
+  let payload;
+  try {
+    payload = collectPublishedPayload(wiki);
+  } catch (error) {
+    alert(error.message);
+    return;
+  }
+
+  const savedEndpoint = localStorage.getItem(PUBLISH_ENDPOINT_KEY) || "";
+  const endpointInput = prompt(
+    "Enter your Cloudflare Worker URL (the address ending in .workers.dev):",
+    savedEndpoint
+  );
+  if (endpointInput === null) return;
+  const endpoint = endpointInput.trim().replace(/\/$/, "");
+  if (!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(endpoint)) {
+    alert("Please enter your HTTPS Cloudflare workers.dev address.");
+    return;
+  }
+
+  const publisherPassword = prompt("Enter your publishing password (the PUBLISHER_PASSWORD secret in Cloudflare). It is not saved.");
+  if (!publisherPassword) return;
+
+  const button = document.getElementById("publishButton");
+  const status = document.getElementById("publishStatus");
+  button.disabled = true;
+  status.textContent = "Preparing selected pages and assets…";
+
+  try {
+    const body = JSON.stringify(payload);
+    if (new Blob([body]).size > 18 * 1024 * 1024) {
+      throw new Error("This publish is larger than 18 MB. Reduce image sizes or publish fewer pages at once.");
+    }
+
+    localStorage.setItem(PUBLISH_ENDPOINT_KEY, endpoint);
+    status.textContent = "Uploading only the selected pages…";
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + publisherPassword
+      },
+      body
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || `Publishing failed (HTTP ${response.status}).`);
+    }
+
+    status.textContent = `✓ Published ${result.pageCount} page(s). Public wiki: ${result.publicUrl}`;
+    alert(`Published successfully!\n\n${result.publicUrl}`);
+  } catch (error) {
+    console.error("Publish failed:", error);
+    status.textContent = "Publishing failed: " + error.message;
+    alert("Could not publish: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 
 /* =========================================
    VALIDATE VAULT DATA
