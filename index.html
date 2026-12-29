@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -923,7 +922,11 @@ function publishSlug(value) {
     .slice(0, 70) || "wiki";
 }
 
+let publisherEndpointCache = null;
+const PUBLISH_PASSWORD_ITERATIONS = 600000;
+
 function getPublisherEndpoint() {
+  if (publisherEndpointCache) return publisherEndpointCache;
   const savedEndpoint = localStorage.getItem(PUBLISH_ENDPOINT_KEY) || "";
   const endpointInput = prompt(
     "Enter your Cloudflare Worker URL (the address ending in .workers.dev):",
@@ -936,6 +939,7 @@ function getPublisherEndpoint() {
     return null;
   }
   localStorage.setItem(PUBLISH_ENDPOINT_KEY, endpoint);
+  publisherEndpointCache = endpoint;
   return endpoint;
 }
 
@@ -1005,7 +1009,7 @@ function updateAccountFormMode() {
 function accountSignIn() { openAccountDialog("login"); }
 function accountBootstrap() { openAccountDialog("admin"); }
 
- document.getElementById("accountForm").addEventListener("submit", async event => {
+document.getElementById("accountForm").addEventListener("submit", async event => {
   event.preventDefault();
   const dialog = document.getElementById("accountDialog");
   const mode = dialog.dataset.mode === "admin" ? "admin" : document.getElementById("accountMode").value;
@@ -1015,6 +1019,11 @@ function accountBootstrap() { openAccountDialog("admin"); }
   const errorBox = document.getElementById("accountDialogError");
   const submit = document.getElementById("accountSubmitButton");
   errorBox.textContent = "";
+
+  if (mode !== "admin" && !/^[A-Za-z0-9_-]{3,24}$/.test(username)) {
+    errorBox.textContent = "Use a username with 3–24 letters, numbers, underscores or hyphens.";
+    return;
+  }
   if ((mode === "register" || mode === "admin") && password !== confirmation) {
     errorBox.textContent = "The passwords do not match.";
     return;
@@ -1023,17 +1032,46 @@ function accountBootstrap() { openAccountDialog("admin"); }
     errorBox.textContent = "Use a password with at least 12 characters.";
     return;
   }
+
   submit.disabled = true;
   submit.textContent = "Please wait…";
   try {
     let result;
-    if (mode === "admin") {
-      const setupToken = document.getElementById("adminSetupToken").value;
-      if (!setupToken) throw new Error("Enter the one-time administrator setup token.");
-      result = await publisherRequest("/admin/bootstrap", { password }, null, { "X-Admin-Setup-Token": setupToken });
+    if (mode === "admin" || mode === "register") {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const material = await crypto.subtle.importKey(
+        "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]
+      );
+      const bits = await crypto.subtle.deriveBits({
+        name: "PBKDF2", salt, iterations: PUBLISH_PASSWORD_ITERATIONS, hash: "SHA-256"
+      }, material, 256);
+      const verifier = bytesToBase64(new Uint8Array(bits));
+      const saltText = bytesToBase64(salt);
+
+      if (mode === "admin") {
+        const setupToken = document.getElementById("adminSetupToken").value;
+        if (!setupToken) throw new Error("Enter the one-time administrator setup token.");
+        result = await publisherRequest(
+          "/admin/bootstrap", { salt: saltText, verifier }, null,
+          { "X-Admin-Setup-Token": setupToken }
+        );
+      } else {
+        result = await publisherRequest("/auth/register", { username, salt: saltText, verifier });
+      }
     } else {
-      result = await publisherRequest(mode === "register" ? "/auth/register" : "/auth/login", { username, password });
+      const saltResult = await publisherRequest("/auth/salt", { username });
+      if (!saltResult) return;
+      const salt = base64ToBytes(saltResult.salt);
+      const material = await crypto.subtle.importKey(
+        "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]
+      );
+      const bits = await crypto.subtle.deriveBits({
+        name: "PBKDF2", salt, iterations: PUBLISH_PASSWORD_ITERATIONS, hash: "SHA-256"
+      }, material, 256);
+      const verifier = bytesToBase64(new Uint8Array(bits));
+      result = await publisherRequest("/auth/login", { username, verifier });
     }
+
     if (!result) return;
     sessionStorage.setItem(AUTH_TOKEN_KEY, result.token);
     updateAccountStatus(`Signed in as ${result.user.username}${result.user.role === "admin" ? " (administrator)" : ""}.`);
