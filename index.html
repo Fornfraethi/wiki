@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fornfraethi — Multi-Wiki Edition 3</title>
+<title>Fornfraethi — Multi-Wiki Edition 4</title>
 
 <style>
 @font-face {
@@ -296,6 +296,11 @@ textarea {
   margin-top: 16px;
 }
 
+.account-field { margin: 12px 0; }
+.account-field label { display:block; color:var(--muted); font-size:14px; margin-bottom:5px; }
+.account-field select { width:100%; color:var(--text); background:var(--panel2); border:2px solid var(--border); border-radius:9px; padding:10px; }
+.account-dialog-note { color:var(--muted); font-size:13px; line-height:1.45; }
+
 @media (max-width: 700px) {
   .app { grid-template-columns: 1fr; }
 
@@ -355,6 +360,41 @@ textarea {
   </form>
 </div>
 
+<!-- OPTIONAL PUBLISHING ACCOUNT: DOES NOT GATE LOCAL EDITING -->
+<div id="accountDialog" class="vault-gate hidden" style="z-index:10000">
+  <form id="accountForm" class="vault-card">
+    <h2>✦ Publishing Account ✦</h2>
+    <p id="accountDialogMessage">Sign in or create an account to publish wikis online.</p>
+    <div class="account-field" id="accountModeField">
+      <label for="accountMode">What would you like to do?</label>
+      <select id="accountMode" onchange="updateAccountFormMode()">
+        <option value="login">Sign in</option>
+        <option value="register">Create a new account</option>
+      </select>
+    </div>
+    <div class="account-field" id="accountUsernameField">
+      <label for="accountUsername">Username</label>
+      <input id="accountUsername" autocomplete="username" minlength="3" maxlength="24" required>
+    </div>
+    <div class="account-field">
+      <label for="accountPassword">Password</label>
+      <input id="accountPassword" type="password" autocomplete="current-password" minlength="12" maxlength="256" required>
+    </div>
+    <div class="account-field hidden" id="accountConfirmField">
+      <label for="accountConfirmPassword">Confirm password</label>
+      <input id="accountConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="256">
+    </div>
+    <div class="account-field hidden" id="adminSetupTokenField">
+      <label for="adminSetupToken">One-time administrator setup token</label>
+      <input id="adminSetupToken" type="password" autocomplete="off">
+    </div>
+    <div class="account-dialog-note">Your publishing password is separate from your encrypted vault master password. Local editing never requires an account.</div>
+    <div id="accountDialogError" class="vault-error" role="alert"></div>
+    <button id="accountSubmitButton" type="submit">Sign in</button>
+    <button type="button" onclick="closeAccountDialog()">Cancel</button>
+  </form>
+</div>
+
 <header>
   <h1>✦ Fornfraethi ✦</h1>
   <p>Your offline corner of the internet.</p>
@@ -405,13 +445,23 @@ textarea {
 
   <details class="settings-card" id="publishDetails">
     <summary><strong>Publishing selection</strong></summary>
-    <p class="small-note">Choose which pages may be included when you publish this wiki. Nothing is uploaded yet.</p>
+    <p class="small-note">Choose which pages may be included when you publish this wiki. Nothing is uploaded yet. Local editing never requires an account; an account is only needed to publish online.</p>
+    <div class="settings-card" style="margin-top:12px">
+      <strong>Publishing account</strong>
+      <div class="small-note" id="accountStatus" role="status">Not signed in. You can still use the entire editor locally.</div>
+      <div class="toolbar">
+        <button type="button" onclick="accountSignIn()">Sign in / Register</button>
+        <button type="button" onclick="accountBootstrap()">Set up Fornfraethi admin</button>
+        <button type="button" onclick="accountSignOut()">Sign out</button>
+      </div>
+      <div class="small-note">Anyone can register. Each account can publish and update its own wikis. The Fornfraethi administrator can update every wiki. The admin setup button is for the one-time first setup only.</div>
+    </div>
     <div id="publishPageList"></div>
     <div class="small-note" id="publishCount">0 pages selected</div>
     <div class="toolbar" style="margin-top:12px">
       <button id="publishButton" onclick="publishActiveWiki()">⇧ Publish selected pages</button>
     </div>
-    <div class="small-note">Publishing sends only checked pages and the images/fonts they use. Your vault password and private pages are never sent.</div>
+    <div class="small-note">Publishing sends only checked pages and the images/fonts they use. Your vault password, account password, and private pages are never included in the published wiki.</div>
     <div class="status" id="publishStatus" role="status" aria-live="polite">Not published from this device yet.</div>
   </details>
 
@@ -854,10 +904,11 @@ function updatePublishCount() {
 }
 
 /* =========================================
-   SECURE GITHUB PUBLISHING
+   ACCOUNT SIGN-IN AND SECURE PUBLISHING
 ========================================= */
 
 const PUBLISH_ENDPOINT_KEY = "fornfraethi-publisher-endpoint-v1";
+const AUTH_TOKEN_KEY = "fornfraethi-publisher-session-v1";
 const PUBLISH_OWNER = "Fornfraethi";
 const PUBLISH_MAIN_REPO = "wiki";
 const PUBLISH_CONTENT_REPO = "WikiPages-backend";
@@ -870,6 +921,163 @@ function publishSlug(value) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 70) || "wiki";
+}
+
+function getPublisherEndpoint() {
+  const savedEndpoint = localStorage.getItem(PUBLISH_ENDPOINT_KEY) || "";
+  const endpointInput = prompt(
+    "Enter your Cloudflare Worker URL (the address ending in .workers.dev):",
+    savedEndpoint
+  );
+  if (endpointInput === null) return null;
+  const endpoint = endpointInput.trim().replace(/\/$/, "");
+  if (!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(endpoint)) {
+    alert("Please enter your HTTPS Cloudflare workers.dev address.");
+    return null;
+  }
+  localStorage.setItem(PUBLISH_ENDPOINT_KEY, endpoint);
+  return endpoint;
+}
+
+async function publisherRequest(path, body, token, extraHeaders = {}) {
+  const endpoint = getPublisherEndpoint();
+  if (!endpoint) return null;
+  const headers = { "Content-Type": "application/json", ...extraHeaders };
+  if (token) headers.Authorization = "Bearer " + token;
+  const response = await fetch(endpoint + path, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body || {})
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.success) {
+    throw new Error(result.error || `Request failed (HTTP ${response.status}).`);
+  }
+  return result;
+}
+
+function updateAccountStatus(message) {
+  const area = document.getElementById("accountStatus");
+  if (area) area.textContent = message;
+}
+
+let resumePublishAfterAuth = false;
+
+function openAccountDialog(mode = "login") {
+  const dialog = document.getElementById("accountDialog");
+  document.getElementById("accountDialogError").textContent = "";
+  document.getElementById("accountPassword").value = "";
+  document.getElementById("accountConfirmPassword").value = "";
+  document.getElementById("adminSetupToken").value = "";
+  document.getElementById("accountMode").value = mode === "admin" ? "login" : mode;
+  dialog.dataset.mode = mode;
+  updateAccountFormMode();
+  dialog.classList.remove("hidden");
+  const focusId = mode === "admin" ? "adminSetupToken" : "accountUsername";
+  document.getElementById(focusId).focus();
+}
+
+function closeAccountDialog() {
+  document.getElementById("accountDialog").classList.add("hidden");
+  resumePublishAfterAuth = false;
+}
+
+function updateAccountFormMode() {
+  const dialog = document.getElementById("accountDialog");
+  const mode = dialog.dataset.mode === "admin" ? "admin" : document.getElementById("accountMode").value;
+  const admin = mode === "admin";
+  const register = mode === "register";
+  document.getElementById("accountModeField").classList.toggle("hidden", admin);
+  document.getElementById("accountUsernameField").classList.toggle("hidden", admin);
+  document.getElementById("accountUsername").required = !admin;
+  document.getElementById("accountConfirmField").classList.toggle("hidden", !register && !admin);
+  document.getElementById("accountConfirmPassword").required = register || admin;
+  document.getElementById("adminSetupTokenField").classList.toggle("hidden", !admin);
+  document.getElementById("adminSetupToken").required = admin;
+  document.getElementById("accountDialogMessage").textContent = admin
+    ? "Create the one-time Fornfraethi administrator account."
+    : register ? "Create an account to publish and manage your own wikis."
+    : "Sign in to publish your wikis. Your local editor remains available either way.";
+  document.getElementById("accountSubmitButton").textContent = admin ? "Create administrator" : register ? "Create account" : "Sign in";
+  document.getElementById("accountPassword").autocomplete = register || admin ? "new-password" : "current-password";
+}
+
+function accountSignIn() { openAccountDialog("login"); }
+function accountBootstrap() { openAccountDialog("admin"); }
+
+ document.getElementById("accountForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const dialog = document.getElementById("accountDialog");
+  const mode = dialog.dataset.mode === "admin" ? "admin" : document.getElementById("accountMode").value;
+  const username = document.getElementById("accountUsername").value.trim();
+  const password = document.getElementById("accountPassword").value;
+  const confirmation = document.getElementById("accountConfirmPassword").value;
+  const errorBox = document.getElementById("accountDialogError");
+  const submit = document.getElementById("accountSubmitButton");
+  errorBox.textContent = "";
+  if ((mode === "register" || mode === "admin") && password !== confirmation) {
+    errorBox.textContent = "The passwords do not match.";
+    return;
+  }
+  if (password.length < 12) {
+    errorBox.textContent = "Use a password with at least 12 characters.";
+    return;
+  }
+  submit.disabled = true;
+  submit.textContent = "Please wait…";
+  try {
+    let result;
+    if (mode === "admin") {
+      const setupToken = document.getElementById("adminSetupToken").value;
+      if (!setupToken) throw new Error("Enter the one-time administrator setup token.");
+      result = await publisherRequest("/admin/bootstrap", { password }, null, { "X-Admin-Setup-Token": setupToken });
+    } else {
+      result = await publisherRequest(mode === "register" ? "/auth/register" : "/auth/login", { username, password });
+    }
+    if (!result) return;
+    sessionStorage.setItem(AUTH_TOKEN_KEY, result.token);
+    updateAccountStatus(`Signed in as ${result.user.username}${result.user.role === "admin" ? " (administrator)" : ""}.`);
+    const shouldResumePublish = resumePublishAfterAuth;
+    closeAccountDialog();
+    document.getElementById("accountPassword").value = "";
+    document.getElementById("accountConfirmPassword").value = "";
+    document.getElementById("adminSetupToken").value = "";
+    alert(mode === "admin" ? "Your Fornfraethi administrator account is ready! Keep its password safe." : mode === "register" ? "Account created! You can now publish your own wikis." : "Signed in successfully!");
+    if (shouldResumePublish) await publishActiveWiki();
+  } catch (error) {
+    errorBox.textContent = error.message;
+  } finally {
+    submit.disabled = false;
+    updateAccountFormMode();
+  }
+});
+
+async function accountSignOut() {
+  const token = sessionStorage.getItem(AUTH_TOKEN_KEY);
+  const endpoint = localStorage.getItem(PUBLISH_ENDPOINT_KEY) || "";
+  if (token && endpoint) {
+    try {
+      await fetch(endpoint + "/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } });
+    } catch (error) { console.warn("Sign-out request failed; clearing this device's session anyway.", error); }
+  }
+  sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  updateAccountStatus("Signed out. Local editing and your encrypted vault still work normally.");
+}
+
+async function refreshAccountStatus() {
+  const token = sessionStorage.getItem(AUTH_TOKEN_KEY);
+  if (!token) { updateAccountStatus("Not signed in. You can still use the entire editor locally."); return; }
+  try {
+    const endpoint = localStorage.getItem(PUBLISH_ENDPOINT_KEY) || "";
+    if (!endpoint) { updateAccountStatus("Signed-in session is available in this tab. Sign in again if publishing asks you to."); return; }
+    const response = await fetch(endpoint + "/auth/me", { headers: { Authorization: "Bearer " + token } });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) throw new Error("Session expired.");
+    updateAccountStatus(`Signed in as ${result.user.username}${result.user.role === "admin" ? " (administrator)" : ""}.`);
+  } catch (error) {
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    updateAccountStatus("Not signed in. Please sign in when you want to publish.");
+  }
 }
 
 function collectPublishedPayload(wiki) {
@@ -916,28 +1124,18 @@ async function publishActiveWiki() {
   if (!wiki) return;
 
   let payload;
-  try {
-    payload = collectPublishedPayload(wiki);
-  } catch (error) {
-    alert(error.message);
+  try { payload = collectPublishedPayload(wiki); }
+  catch (error) { alert(error.message); return; }
+
+  let token = sessionStorage.getItem(AUTH_TOKEN_KEY);
+  if (!token) {
+    resumePublishAfterAuth = true;
+    openAccountDialog("login");
     return;
   }
 
-  const savedEndpoint = localStorage.getItem(PUBLISH_ENDPOINT_KEY) || "";
-  const endpointInput = prompt(
-    "Enter your Cloudflare Worker URL (the address ending in .workers.dev):",
-    savedEndpoint
-  );
-  if (endpointInput === null) return;
-  const endpoint = endpointInput.trim().replace(/\/$/, "");
-  if (!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(endpoint)) {
-    alert("Please enter your HTTPS Cloudflare workers.dev address.");
-    return;
-  }
-
-  const publisherPassword = prompt("Enter your publishing password (the PUBLISHER_PASSWORD secret in Cloudflare). It is not saved.");
-  if (!publisherPassword) return;
-
+  const endpoint = localStorage.getItem(PUBLISH_ENDPOINT_KEY) || getPublisherEndpoint();
+  if (!endpoint) return;
   const button = document.getElementById("publishButton");
   const status = document.getElementById("publishStatus");
   button.disabled = true;
@@ -948,22 +1146,20 @@ async function publishActiveWiki() {
     if (new Blob([body]).size > 18 * 1024 * 1024) {
       throw new Error("This publish is larger than 18 MB. Reduce image sizes or publish fewer pages at once.");
     }
-
-    localStorage.setItem(PUBLISH_ENDPOINT_KEY, endpoint);
     status.textContent = "Uploading only the selected pages…";
-    const response = await fetch(endpoint, {
+    const response = await fetch(endpoint + "/publish", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + publisherPassword
-      },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
       body
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) {
+      if (response.status === 401) {
+        sessionStorage.removeItem(AUTH_TOKEN_KEY);
+        updateAccountStatus("Your publishing session expired. Please sign in again.");
+      }
       throw new Error(result.error || `Publishing failed (HTTP ${response.status}).`);
     }
-
     status.textContent = `✓ Published ${result.pageCount} page(s). Public wiki: ${result.publicUrl}`;
     alert(`Published successfully!\n\n${result.publicUrl}`);
   } catch (error) {
@@ -1509,6 +1705,7 @@ document.getElementById("vaultForm").addEventListener(
       renderWikiControls();
       renderPageList();
       applyWikiAppearance();
+      refreshAccountStatus();
 
       const firstPage = Object.keys(pages)[0];
 
