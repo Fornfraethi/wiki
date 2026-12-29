@@ -627,37 +627,206 @@ let database = null;
 function createDefaultPages() {
   return {
     "Welcome": {
-      title: "Welcome",
+      title: "Welcome to Fornfraethi",
       content:
-`Welcome to **Fornfraethi** — your personal wiki library!
+`# Welcome to Fornfraethi!
 
-This first wiki is the official guide to Fornfraethi.
+Your knowledge. Your wiki. Your world.
 
-Start with [[Getting Started]] to learn how to use your archive.
+Fornfraethi is a personal wiki platform where you can create, organise, customise and publish your own wikis.
 
-You can create other independent wikis for subjects such as mythology, history, or bestiaries.`
+You can create and use wikis locally without an account. A publishing account is only needed when you want to put a wiki online.
+
+## Start here
+
+- [[Getting Started]] — learn the basics.
+- [[Creating and Editing Pages]] — add and organise information.
+- [[Images and Customisation]] — personalise your wiki.
+- [[Your Encrypted Vault]] — understand local storage and backups.
+- [[Publishing Your Wiki]] — share a wiki online.
+- [[Accounts and Security]] — protect your account and data.
+- [[Troubleshooting]] — solve common problems.
+
+This guide is included in newly created wikis. You can edit or remove these guide pages whenever you like.`
     },
     "Getting Started": {
       title: "Getting Started",
       content:
 `# Getting Started
 
-Fornfraethi lets you create and organise separate wikis in one private vault.
+You can start using Fornfraethi without registering or signing in.
 
-- Use **New wiki** to create another wiki.
-- Use **New** to add a page to the selected wiki.
-- Use **[[Page Name]]** to link pages together.
-- Use **Add image** to insert an image.
-- Use **Export** to make an encrypted backup.
+1. Open Fornfraethi.
+2. Unlock your local vault, or create one if this is your first time.
+3. Create a wiki and give it a name.
+4. Open the wiki and create your first page.
+5. Add your information and save your changes.
 
-Your vault is encrypted on this device. Publishing will be a separate action, and only pages you choose to publish will be sent.`
+## Understanding the workspace
+
+- **New wiki** creates another separate wiki in your vault.
+- **New** creates a page in the currently selected wiki.
+- **Edit** lets you change the page you are viewing.
+- **Add image** inserts an image into your content.
+- **Export** creates a backup you can keep somewhere safe.
+
+Use [[Creating and Editing Pages]] to learn about pages and links.`
     },
-    "About Fornfraethi": {
-      title: "About Fornfraethi",
+    "Creating and Editing Pages": {
+      title: "Creating and Editing Pages",
       content:
-`Fornfraethi is a personal wiki and publishing space for collecting knowledge.
+`# Creating and Editing Pages
 
-This wiki is its own guide: it will explain how to use Fornfraethi, configure it, and publish other wikis.`
+Pages hold the information in your wiki. You can use them for notes, research, guides, stories, worldbuilding, projects and documentation.
+
+## Create a page
+
+1. Open the wiki where the page should belong.
+2. Choose **New**.
+3. Enter a clear page title.
+4. Add your content in the editor.
+5. Save the page.
+
+## Link pages together
+
+Type a page link using double square brackets:
+
+\`\`\`text
+[[Page Name]]
+\`\`\`
+
+Replace Page Name with the exact title of the page you want to link to. For example, [[Getting Started]].
+
+Use descriptive titles and links to make large wikis easier to navigate.`
+    },
+    "Images and Customisation": {
+      title: "Images and Customisation",
+      content:
+`# Images and Customisation
+
+## Add an image
+
+1. Open the page you want to edit.
+2. Choose **Add image**.
+3. Select an image from your device.
+4. Insert it into the page and save your changes.
+
+Images added through the editor are stored with your local encrypted vault.
+
+## Customise your wiki
+
+Fornfraethi includes an appearance system with a pixel-inspired style. Use the appearance controls available in your edition to adjust the look of your wiki, including its font options where available.
+
+Keep images and fonts you want to use backed up along with your wiki data.`
+    },
+    "Your Encrypted Vault": {
+      title: "Your Encrypted Vault",
+      content:
+`# Your Encrypted Vault
+
+Your wikis and images are stored locally in an encrypted vault in your browser.
+
+- Ordinary local editing does not require an online account.
+- Your vault password protects access to the encrypted vault.
+- Your vault password is separate from your publishing account password.
+- Your local vault does not automatically sync to your other devices.
+
+## Back up your vault
+
+Use **Export** regularly and store the exported backup somewhere safe. Keep a backup before changing devices or browsers.
+
+## Important
+
+Your vault is tied to the browser storage on the device where you use it. Clearing browser data, changing browsers or switching devices can make the local vault unavailable unless you have a backup.
+
+If you forget your vault password, the encrypted data may not be recoverable. Keep the password safe.`
+    },
+    "Publishing Your Wiki": {
+      title: "Publishing Your Wiki",
+      content:
+`# Publishing Your Wiki
+
+Publishing puts a copy of your selected wiki online so other people can read it.
+
+## Before publishing
+
+- Make sure you are connected to the internet.
+- Create or sign in to your Fornfraethi publishing account.
+- Check the wiki carefully before making it public.
+- Remove private information, passwords and personal documents.
+
+## Publish
+
+1. Open the publishing section of Fornfraethi.
+2. Sign in to your publishing account.
+3. Select the wiki you want to publish.
+4. Follow the publishing prompts and wait for the upload to finish.
+5. Open the published address to check that the wiki is available.
+
+A published wiki may have an address similar to:
+
+\`\`\`text
+https://fornfraethi.github.io/wiki/public/your-wiki/
+\`\`\`
+
+The actual address depends on the wiki's published slug.
+
+## Remember
+
+Publishing is different from saving locally. Only publish content you are happy to make publicly accessible. Changes made locally may need to be published again to update the online version.`
+    },
+    "Accounts and Security": {
+      title: "Accounts and Security",
+      content:
+`# Accounts and Security
+
+Fornfraethi has two separate parts: your local vault and your online publishing account.
+
+- You do not need an account to create and use local wikis.
+- You need a publishing account to publish wikis online.
+- Your publishing username and password are separate from your vault password.
+
+## Keep your data safe
+
+- Never share your passwords or administrator setup token.
+- Use a strong, unique publishing password.
+- Keep regular encrypted vault backups.
+- Only give administrative access to people you trust.
+- Think carefully before publishing anything publicly.
+
+Administrative access can allow a person to manage other people's published wikis. Only trusted people should receive it.`
+    },
+    "Troubleshooting": {
+      title: "Troubleshooting",
+      content:
+`# Troubleshooting
+
+## My wiki is not appearing online
+
+- Check your internet connection.
+- Make sure you are signed in to your publishing account.
+- Check that the publishing process completed successfully.
+- Read any error message shown by Fornfraethi.
+
+## I cannot unlock my vault
+
+- Check that you entered the correct vault password.
+- Try the same browser and device where the vault was created.
+- If you have an exported backup, keep it safe and use the supported restore process.
+
+## My images are missing
+
+- Check that the images were successfully added to the page.
+- Make sure you opened the correct wiki.
+- Check that you are using the browser profile containing your vault.
+
+## Publishing fails
+
+- Check your connection.
+- Sign in again if your session has expired.
+- Try publishing again and note the exact error message.
+
+If you need help, share the error text, but never share passwords, tokens or private backup files.`
     }
   };
 }
