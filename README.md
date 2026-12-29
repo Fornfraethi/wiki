@@ -1,14 +1,14 @@
-🌳 Fornfraethi
+ # 🌳 Fornfraethi
 
 A personal wiki maker. Your knowledge, your pages, your world.
 
 Fornfraethi is a browser-based wiki editor that lets you create, organise, and publish your own wikis. It is designed to work locally without requiring an account, while also allowing users to publish their work online.
 
-🌐 "Open Fornfraethi" (https://fornfraethi.github.io/wiki/)
+ # 🌐 "Open Fornfraethi" (https://fornfraethi.github.io/wiki/)
 
 ---
 
-✨ Features
+ # ✨ Features
 
 - Work locally: Use the editor without creating an account or signing in.
 - Encrypted storage: Your local wiki vault is encrypted and saved in your browser.
@@ -20,7 +20,7 @@ Fornfraethi is a browser-based wiki editor that lets you create, organise, and p
 - Custom appearance: A distinctive dark-blue, pixel-inspired interface using OSPixelSans.
 - Offline-friendly editing: Your local editing does not depend on having an account or being signed in.
 
-🚀 Getting started
+ # 🚀 Getting started
 
 You don't need to install anything.
 
@@ -35,7 +35,7 @@ You don't need to install anything.
 
 Important: Creating and editing a local wiki does not require an account. An account is only needed when publishing online.
 
-🔐 Privacy and publishing
+ # 🔐 Privacy and publishing
 
 Fornfraethi separates your private local work from your published content.
 
@@ -47,7 +47,7 @@ Fornfraethi separates your private local work from your published content.
 
 Local vaults are stored in the browser on the device where they were created. They are not automatically synchronised between devices.
 
-🛠️ Technology
+ # 🛠️ Technology
 
 Fornfraethi is built around web technologies:
 
@@ -62,7 +62,7 @@ Fornfraethi is built around web technologies:
 
 The project uses OSPixelSans, included in the repository, for its distinctive visual style.
 
-🌱 Project philosophy
+ # 🌱 Project philosophy
 
 Fornfraethi is built around a simple idea:
 
@@ -72,18 +72,18 @@ You should be able to start writing without creating an account, handing over pe
 
 Publishing is an additional capability, not a requirement for using the editor.
 
-⚠️ Project status
+ # ⚠️ Project status
 
 Fornfraethi is an evolving independent project. Its code has been developed with AI assistance and has not yet undergone a comprehensive independent security audit.
 
 The project is under active development, and features and implementation details may change.
 
-📜 Credits
+ # 📜 Credits
 
-- OSPixelSans: Font included in this repository, created by its original author.
-- Teddy Wiki: Part of the project's original inspiration.
-- AI-assisted development: AI tools have assisted with development.
-
+ # - OSPixelSans: Font included in this repository, created by its original author, Linternet User.
+ # - Teddy Wiki: Part of the project's original inspiration.
+ # - AI-assisted development: AI tools have assisted with development.
+ # - Goat Counter Analytics: Analytics so i can securely track users in a way that still respects privacy.
 ---
 
 Fornfraethi — build your own world of knowledge. 🌳
