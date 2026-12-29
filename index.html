@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fornfraethi</title>
+<title>Fornfraethi — Multi-Wiki Edition 2</title>
 
 <style>
 @font-face {
@@ -22,7 +23,7 @@
   --muted: #91a9cc;
   --accent: #82b8ff;
   --accent2: #b6d5ff;
-  --danger: #ff8296;
+  --danger: #ff8296; 
 }
 
 * { box-sizing: border-box; }
@@ -31,8 +32,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: "OSPixelSans", monospace;
-  font-size: 25px;
+  font-family: var(--wiki-font, "OSPixelSans", monospace);
+  font-size: var(--wiki-text-size, 25px);
   line-height: 1.8;
 }
 
@@ -160,7 +161,7 @@ textarea {
 }
 
 #pageTitle {
-  font-size: 40px;
+  font-size: 1.6em;
   font-weight: bold;
   color: var(--accent2);
   overflow-wrap: anywhere;
@@ -187,6 +188,21 @@ textarea {
   padding-top: 12px;
 }
 
+.settings-card {
+  background: #09152a;
+  border: 2px solid var(--border);
+  border-radius: 9px;
+  padding: 10px;
+  margin: 8px 0 14px;
+}
+.settings-card label { display:block; color:var(--muted); font-size:14px; margin:8px 0 4px; }
+.settings-card select, .settings-card input[type="range"] { width:100%; }
+.settings-card select { color:var(--text); background:var(--panel2); border:2px solid var(--border); border-radius:7px; padding:7px; }
+.settings-card input[type="file"] { font-size:13px; }
+.publish-row { display:flex; align-items:center; gap:8px; font-size:14px; padding:3px 0; overflow-wrap:anywhere; }
+.publish-row input { width:auto; flex:0 0 auto; }
+.small-note { color:var(--muted); font-size:12px; line-height:1.45; }
+#pageTitle { font-size:1.6em; }
 .hidden { display: none !important; }
 
 .editor {
@@ -290,7 +306,7 @@ textarea {
 
   main { padding: 14px; }
 
-  #pageTitle { font-size: 40px; }
+  #pageTitle { font-size: 1.6em; }
 }
 </style>
 </head>
@@ -360,6 +376,39 @@ textarea {
     <button onclick="createWiki()"><span class="icon">＋</span> New wiki</button>
     <button onclick="renameWiki()">Rename</button>
   </div>
+
+  <details class="settings-card" id="appearanceDetails">
+    <summary><strong>Appearance</strong></summary>
+    <label for="wikiTheme">Theme</label>
+    <select id="wikiTheme" onchange="updateWikiAppearance()">
+      <option value="midnight">Midnight blue</option>
+      <option value="parchment">Parchment</option>
+      <option value="forest">Forest</option>
+      <option value="slate">Slate</option>
+    </select>
+    <label for="wikiFont">Font</label>
+    <select id="wikiFont" onchange="updateWikiAppearance()">
+      <option value="OSPixelSans">OSPixelSans</option>
+      <option value="Arial">Arial</option>
+      <option value="Georgia">Georgia</option>
+      <option value="Verdana">Verdana</option>
+      <option value="Trebuchet MS">Trebuchet MS</option>
+      <option value="Courier New">Courier New</option>
+      <option value="custom">Uploaded custom font</option>
+    </select>
+    <label for="wikiFontSize">Text size: <span id="wikiFontSizeValue">25</span>px</label>
+    <input id="wikiFontSize" type="range" min="14" max="32" value="25" oninput="updateFontSizeLabel()" onchange="updateWikiAppearance()">
+    <label for="customFontFile">Upload font (.ttf, .otf, .woff, .woff2)</label>
+    <input id="customFontFile" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" onchange="uploadWikiFont(event)">
+    <div class="small-note" id="customFontStatus">Fonts are saved inside this wiki's encrypted vault.</div>
+  </details>
+
+  <details class="settings-card" id="publishDetails">
+    <summary><strong>Publishing selection</strong></summary>
+    <p class="small-note">Choose which pages may be included when you publish this wiki. Nothing is uploaded yet.</p>
+    <div id="publishPageList"></div>
+    <div class="small-note" id="publishCount">0 pages selected</div>
+  </details>
 
   <div class="section-title">PAGES</div>
   <div id="pageList" class="page-list"></div>
@@ -564,7 +613,9 @@ function makeWiki(name, pageData = createDefaultPages(), imageData = {}) {
     id: "wiki-" + crypto.randomUUID(),
     name,
     pages: pageData,
-    images: imageData
+    images: imageData,
+    appearance: { theme: "midnight", fontFamily: "OSPixelSans", fontSize: 25, customFontName: "", customFontData: "" },
+    publishPages: []
   };
 }
 
@@ -574,6 +625,7 @@ function setActiveWiki(id) {
   activeWikiId = wiki.id;
   pages = wiki.pages;
   images = wiki.images;
+  applyWikiAppearance();
   currentPage = null;
   editingPage = null;
   return true;
@@ -598,6 +650,8 @@ function renderWikiControls() {
     select.appendChild(option);
   }
   select.value = activeWikiId || "";
+  renderAppearanceControls();
+  renderPublishSelection();
 }
 
 async function switchWiki(id) {
@@ -654,6 +708,145 @@ async function renameWiki() {
   renderWikiControls();
 }
 
+
+/* =========================================
+   PER-WIKI APPEARANCE AND PUBLISH SELECTION
+========================================= */
+
+function normalizeAppearance(value) {
+  const a = value && typeof value === "object" ? value : {};
+  const themes = ["midnight", "parchment", "forest", "slate"];
+  const fonts = ["OSPixelSans", "Arial", "Georgia", "Verdana", "Trebuchet MS", "Courier New", "custom"];
+  return {
+    theme: themes.includes(a.theme) ? a.theme : "midnight",
+    fontFamily: fonts.includes(a.fontFamily) ? a.fontFamily : "OSPixelSans",
+    fontSize: Number.isFinite(Number(a.fontSize)) ? Math.min(32, Math.max(14, Number(a.fontSize))) : 25,
+    customFontName: typeof a.customFontName === "string" ? a.customFontName : "",
+    customFontData: typeof a.customFontData === "string" && (a.customFontData.startsWith("data:font/") || a.customFontData.startsWith("data:application/octet-stream")) ? a.customFontData : ""
+  };
+}
+
+function getActiveWiki() {
+  return wikis.find(item => item.id === activeWikiId) || null;
+}
+
+function applyWikiAppearance() {
+  const wiki = getActiveWiki();
+  if (!wiki) return;
+  wiki.appearance = normalizeAppearance(wiki.appearance);
+  const a = wiki.appearance;
+  const themes = {
+    midnight: { bg:"#080f20", panel:"#101d35", panel2:"#172746", border:"#42618e", text:"#e2edff", muted:"#91a9cc", accent:"#82b8ff", accent2:"#b6d5ff", danger:"#ff8296" },
+    parchment: { bg:"#f2e7ce", panel:"#e7d8b8", panel2:"#d8c49b", border:"#9c8055", text:"#392b1b", muted:"#756044", accent:"#76502c", accent2:"#4d351f", danger:"#9e3434" },
+    forest: { bg:"#0b1c17", panel:"#142b22", panel2:"#1e3b2e", border:"#547b60", text:"#e0f0df", muted:"#a1c0a3", accent:"#8bd39a", accent2:"#c0edc4", danger:"#ff9292" },
+    slate: { bg:"#15191f", panel:"#222a35", panel2:"#303b49", border:"#667789", text:"#edf2f7", muted:"#aab8c7", accent:"#9cc8f5", accent2:"#d2e6fb", danger:"#ff929e" }
+  };
+  const root = document.documentElement;
+  const colors = themes[a.theme];
+  Object.entries({"--bg":colors.bg,"--panel":colors.panel,"--panel2":colors.panel2,"--border":colors.border,"--text":colors.text,"--muted":colors.muted,"--accent":colors.accent,"--accent2":colors.accent2,"--danger":colors.danger,"--wiki-text-size":a.fontSize+"px"}).forEach(([key,val]) => root.style.setProperty(key,val));
+  let family = a.fontFamily;
+  if (family === "custom" && a.customFontData) {
+    let style = document.getElementById("wikiCustomFontStyle");
+    if (!style) { style = document.createElement("style"); style.id = "wikiCustomFontStyle"; document.head.appendChild(style); }
+    const format = /\.woff2?$/i.test(a.customFontName) ? (a.customFontName.toLowerCase().endsWith(".woff2") ? "woff2" : "woff") : (/\.otf$/i.test(a.customFontName) ? "opentype" : "truetype");
+    style.textContent = `@font-face{font-family:"FornfraethiUploadedFont";src:url("${a.customFontData}") format("${format}");font-weight:normal;font-style:normal}`;
+    family = "FornfraethiUploadedFont";
+  } else if (family === "custom") {
+    family = "OSPixelSans";
+  }
+  root.style.setProperty("--wiki-font", `"${family}", sans-serif`);
+}
+
+function renderAppearanceControls() {
+  const wiki = getActiveWiki();
+  if (!wiki) return;
+  wiki.appearance = normalizeAppearance(wiki.appearance);
+  const a = wiki.appearance;
+  document.getElementById("wikiTheme").value = a.theme;
+  document.getElementById("wikiFont").value = a.fontFamily;
+  document.getElementById("wikiFontSize").value = a.fontSize;
+  document.getElementById("wikiFontSizeValue").textContent = a.fontSize;
+  document.getElementById("customFontStatus").textContent = a.customFontName ? `Custom font saved: ${a.customFontName}` : "Fonts are saved inside this wiki's encrypted vault.";
+  applyWikiAppearance();
+}
+
+function updateFontSizeLabel() {
+  document.getElementById("wikiFontSizeValue").textContent = document.getElementById("wikiFontSize").value;
+}
+
+async function updateWikiAppearance() {
+  const wiki = getActiveWiki();
+  if (!wiki) return;
+  wiki.appearance = normalizeAppearance(wiki.appearance);
+  wiki.appearance.theme = document.getElementById("wikiTheme").value;
+  wiki.appearance.fontFamily = document.getElementById("wikiFont").value;
+  wiki.appearance.fontSize = Number(document.getElementById("wikiFontSize").value);
+  applyWikiAppearance();
+  try { await saveData(); }
+  catch (error) { alert("Appearance could not be saved. Please export a backup."); }
+}
+
+async function uploadWikiFont(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  if (!/\.(ttf|otf|woff2?)$/i.test(file.name)) {
+    alert("Please choose a .ttf, .otf, .woff or .woff2 font file."); return;
+  }
+  if (file.size > 3 * 1024 * 1024) {
+    alert("Please choose a font smaller than 3 MB."); return;
+  }
+  const wiki = getActiveWiki();
+  if (!wiki) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    wiki.appearance = normalizeAppearance(wiki.appearance);
+    wiki.appearance.customFontName = file.name;
+    wiki.appearance.customFontData = String(reader.result);
+    wiki.appearance.fontFamily = "custom";
+    applyWikiAppearance();
+    renderAppearanceControls();
+    try { await saveData(); }
+    catch (error) { alert("The font could not be saved. Please export a backup."); }
+  };
+  reader.onerror = () => alert("Could not read that font file.");
+  reader.readAsDataURL(file);
+}
+
+function renderPublishSelection() {
+  const wiki = getActiveWiki();
+  const container = document.getElementById("publishPageList");
+  if (!wiki || !container) return;
+  if (!Array.isArray(wiki.publishPages)) wiki.publishPages = [];
+  wiki.publishPages = wiki.publishPages.filter(name => Object.prototype.hasOwnProperty.call(pages, name));
+  container.innerHTML = "";
+  Object.keys(pages).sort((a,b) => a.localeCompare(b)).forEach(name => {
+    const label = document.createElement("label");
+    label.className = "publish-row";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = wiki.publishPages.includes(name);
+    checkbox.onchange = async () => {
+      if (checkbox.checked && !wiki.publishPages.includes(name)) wiki.publishPages.push(name);
+      if (!checkbox.checked) wiki.publishPages = wiki.publishPages.filter(item => item !== name);
+      updatePublishCount();
+      try { await saveData(); }
+      catch (error) { alert("Publishing selection could not be saved."); }
+    };
+    const text = document.createElement("span");
+    text.textContent = name;
+    label.append(checkbox, text);
+    container.appendChild(label);
+  });
+  updatePublishCount();
+}
+
+function updatePublishCount() {
+  const wiki = getActiveWiki();
+  const count = wiki && Array.isArray(wiki.publishPages) ? wiki.publishPages.length : 0;
+  const total = Object.keys(pages).length;
+  document.getElementById("publishCount").textContent = `${count} of ${total} pages selected for a future publish`;
+}
 
 /* =========================================
    VALIDATE VAULT DATA
@@ -714,7 +907,9 @@ function normalizeVaultData(data) {
         id: typeof wiki.id === "string" ? wiki.id : "wiki-imported-" + index,
         name: wiki.name,
         pages: validatePages(wiki.pages || {}),
-        images: validateImages(wiki.images || {})
+        images: validateImages(wiki.images || {}),
+        appearance: normalizeAppearance(wiki.appearance),
+        publishPages: Array.isArray(wiki.publishPages) ? wiki.publishPages.filter(name => typeof name === "string") : []
       };
     });
     if (!normalizedWikis.length) normalizedWikis.push(makeWiki("Fornfraethi", createDefaultPages(), {}));
@@ -1185,6 +1380,7 @@ document.getElementById("vaultForm").addEventListener(
 
       renderWikiControls();
       renderPageList();
+      applyWikiAppearance();
 
       const firstPage = Object.keys(pages)[0];
 
@@ -1286,6 +1482,7 @@ function renderPageList() {
       list.appendChild(button);
 
     });
+  renderPublishSelection();
 }
 
 
@@ -1669,6 +1866,10 @@ async function savePage() {
 
   if (editingPage && editingPage !== title) {
     delete pages[editingPage];
+    const wiki = wikis.find(item => item.id === activeWikiId);
+    if (wiki && Array.isArray(wiki.publishPages)) {
+      wiki.publishPages = wiki.publishPages.map(name => name === editingPage ? title : name);
+    }
   }
 
   pages[title] = { title, content };
@@ -1721,6 +1922,10 @@ async function deletePage() {
   const previousImages = JSON.stringify(images);
 
   delete pages[currentPage];
+  const activeWiki = wikis.find(item => item.id === activeWikiId);
+  if (activeWiki && Array.isArray(activeWiki.publishPages)) {
+    activeWiki.publishPages = activeWiki.publishPages.filter(name => name !== currentPage);
+  }
   currentPage = null;
 
   removeUnusedImages();
@@ -1963,6 +2168,7 @@ async function importData(event) {
 
     renderWikiControls();
     renderPageList();
+    applyWikiAppearance();
 
     const first = Object.keys(pages)[0];
 
