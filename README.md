@@ -59,6 +59,29 @@ Fornfraethi uses technologies including:
 - Cloudflare D1
 - GitHub Pages
 
+ # Backend & Publishing
+
+Fornfraethi uses a Cloudflare Worker to handle online publishing and account authentication.
+
+- Worker source code: publisher-worker.js
+- Live Worker endpoint: fornfraethi.stormy-swansong-unspoken475.workers.dev
+- Main application: https://fornfraethi.github.io/wiki/
+- Published wikis: https://fornfraethi.github.io/wiki/public/
+
+The Worker communicates with GitHub to publish wiki content and uses Cloudflare D1 for account-related data.
+
+Deployment and secrets
+
+The Worker source is provided for transparency and inspection. Its deployment configuration and secret values are managed privately through Cloudflare.
+
+Required Worker bindings and secrets include:
+
+* GITHUB_TOKEN — used for authorised GitHub API access.
+* ADMIN_SETUP_TOKEN — used for the initial administrator setup.
+* DB — the Cloudflare D1 database binding.
+
+Never publish actual secret values or tokens.
+
  # 📜 Licensing
 
 Fornfraethi’s original software is intended to be released under the GNU Affero General Public License, version 3 only (AGPL-3.0-only).
