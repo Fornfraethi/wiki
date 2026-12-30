@@ -80,7 +80,18 @@ The project is under active development, and features and implementation details
 
  # 📜 Credits
 
- # - OSPixelSans: Font included in this repository, created by its original author, Linternet User.
+ # - OS Pixel Sans
+
+* Font: OS Pixel Sans
+* Creator: Linternet User
+* Original source: https://linternet-user.itch.io/os-pixel-sans
+* Licence: SIL Open Font License (OFL)
+* Font file: OSPixelSans.ttf
+
+The font is distributed under its original SIL Open Font License. It is not relicensed under Fornfraethi’s AGPL-3.0 licence.
+
+Attribution is appreciated by the creator, although it is not required by the font’s stated licence.
+
  # - Teddy Wiki: Part of the project's original inspiration.
  # - AI-assisted development: AI tools have assisted with development.
  # - Goat Counter Analytics: Analytics so i can securely track users in a way that still respects privacy.
