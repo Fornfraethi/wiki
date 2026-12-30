@@ -19,7 +19,6 @@ export default {
     if (origin && origin !== ALLOWED_ORIGIN) return json({ success: false, error: "Origin not allowed." }, 403, origin);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin) });
     if (!env.DB || !env.GITHUB_TOKEN) return json({ success: false, error: "Worker is missing its DB binding or GITHUB_TOKEN secret." }, 500, origin);
-
     const url = new URL(request.url);
     try {
       if (request.method === "GET" && url.pathname === "/health") return json({ success: true, service: "fornfraethi-publisher", version: 4 }, 200, origin);
@@ -30,7 +29,6 @@ export default {
       }
       if (request.method !== "POST") return json({ success: false, error: "Method not allowed." }, 405, origin);
       if (Number(request.headers.get("Content-Length") || 0) > MAX_BODY_BYTES) return json({ success: false, error: "Request is too large." }, 413, origin);
-
       if (url.pathname === "/admin/bootstrap") return await bootstrapAdmin(request, env, origin);
       if (url.pathname === "/auth/salt") return await loginSalt(request, env, origin);
       if (url.pathname === "/auth/register") return await register(request, env, origin);
@@ -55,22 +53,49 @@ function corsHeaders(origin) {
   if (origin === ALLOWED_ORIGIN) headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN;
   return headers;
 }
+
 function json(data, status = 200, origin = "") {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...corsHeaders(origin) } });
 }
-function fail(message, status = 400) { const e = new Error(message); e.status = status; e.publicMessage = message; throw e; }
+
+function fail(message, status = 400) {
+  const e = new Error(message);
+  e.status = status;
+  e.publicMessage = message;
+  throw e;
+}
+
 async function readJson(request) {
   const text = await request.text();
   if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) fail("Request is too large.", 413);
   try { return JSON.parse(text); } catch { fail("Invalid JSON request."); }
 }
-function randomBytes(length) { const bytes = new Uint8Array(length); crypto.getRandomValues(bytes); return bytes; }
-function toB64(bytes) { let binary = ""; for (const b of bytes) binary += String.fromCharCode(b); return btoa(binary); }
-function fromB64(value) { const binary = atob(value); return Uint8Array.from(binary, c => c.charCodeAt(0)); }
-async function sha256(value) { return new Uint8Array(await crypto.subtle.digest("SHA-256", typeof value === "string" ? new TextEncoder().encode(value) : value)); }
+
+function randomBytes(length) {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return bytes;
+}
+
+function toB64(bytes) {
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
+function fromB64(value) {
+  const binary = atob(value);
+  return Uint8Array.from(binary, c => c.charCodeAt(0));
+}
+
+async function sha256(value) {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", typeof value === "string" ? new TextEncoder().encode(value) : value));
+}
+
 // Publishing passwords are stretched in the browser with PBKDF2-SHA-256.
 // The Worker stores and compares the 32-byte derived verifier; it does not
 // run PBKDF2, avoiding Cloudflare's per-operation iteration ceiling.
+
 function validCredentialBytes(value, expectedLength) {
   if (typeof value !== "string" || value.length > 128) return false;
   try {
@@ -80,10 +105,27 @@ function validCredentialBytes(value, expectedLength) {
     return false;
   }
 }
-function equalText(a, b) { if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false; let diff = 0; for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i); return diff === 0; }
-function publicUser(user) { return { id: user.id, username: user.username, role: user.role }; }
-function newId() { return toB64(randomBytes(18)).replace(/[+/=]/g, "").slice(0, 24); }
-function bearer(request) { const value = request.headers.get("Authorization") || ""; return value.startsWith("Bearer ") ? value.slice(7) : ""; }
+
+function equalText(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function publicUser(user) {
+  return { id: user.id, username: user.username, role: user.role };
+}
+
+function newId() {
+  return toB64(randomBytes(18)).replace(/[+/=]/g, "").slice(0, 24);
+}
+
+function bearer(request) {
+  const value = request.headers.get("Authorization") || "";
+  return value.startsWith("Bearer ") ? value.slice(7) : "";
+}
+
 async function createSession(env, user) {
   const token = toB64(randomBytes(32)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
   const tokenHash = toB64(await sha256(token));
@@ -92,6 +134,7 @@ async function createSession(env, user) {
   await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(tokenHash, user.id, now, expires).run();
   return { token, expiresAt: expires };
 }
+
 async function authenticate(request, env) {
   const token = bearer(request);
   if (!token || token.length > 200) return null;
@@ -99,19 +142,25 @@ async function authenticate(request, env) {
   const now = Math.floor(Date.now() / 1000);
   return await env.DB.prepare("SELECT users.id, users.username, users.role FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? LIMIT 1").bind(tokenHash, now).first();
 }
+
 async function rateLimit(request, env, action, limit = 10) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const key = toB64(await sha256(action + ":" + ip));
   const now = Math.floor(Date.now() / 1000);
   const windowStart = now - (now % 900);
-  const result = await env.DB.prepare(`INSERT INTO auth_rate_limits (bucket, window_start, attempts) VALUES (?, ?, 1) ON CONFLICT(bucket) DO UPDATE SET attempts = CASE WHEN auth_rate_limits.window_start < excluded.window_start THEN 1 ELSE auth_rate_limits.attempts + 1 END, window_start = CASE WHEN auth_rate_limits.window_start < excluded.window_start THEN excluded.window_start ELSE auth_rate_limits.window_start END RETURNING attempts`).bind(key, windowStart).first();
+  const result = await env.DB.prepare("INSERT INTO auth_rate_limits (bucket, window_start, attempts) VALUES (?, ?, 1) ON CONFLICT(bucket) DO UPDATE SET attempts = CASE WHEN auth_rate_limits.window_start < excluded.window_start THEN 1 ELSE auth_rate_limits.attempts + 1 END, window_start = CASE WHEN auth_rate_limits.window_start < excluded.window_start THEN excluded.window_start ELSE auth_rate_limits.window_start END RETURNING attempts").bind(key, windowStart).first();
   if (result && result.attempts > limit) fail("Too many attempts. Please wait 15 minutes and try again.", 429);
 }
-function validUsername(value) { return typeof value === "string" && /^[A-Za-z0-9_-]{3,24}$/.test(value); }
+
+function validUsername(value) {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{3,24}$/.test(value);
+}
+
 async function issueAuthResponse(user, env, origin) {
   const session = await createSession(env, user);
   return json({ success: true, token: session.token, expiresAt: session.expiresAt, user: publicUser(user) }, 200, origin);
 }
+
 async function register(request, env, origin) {
   await rateLimit(request, env, "register", 6);
   const body = await readJson(request);
@@ -120,22 +169,22 @@ async function register(request, env, origin) {
   if (!validCredentialBytes(body.salt, 16) || !validCredentialBytes(body.verifier, 32)) fail("The browser could not prepare the password securely. Please try again.");
   const user = { id: newId(), username: body.username, role: "publisher" };
   try {
-    await env.DB.prepare("INSERT INTO users (id, username, username_key, password_salt, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, 'publisher', ?)")
-      .bind(user.id, user.username, user.username.toLowerCase(), body.salt, body.verifier, Math.floor(Date.now() / 1000)).run();
+    await env.DB.prepare("INSERT INTO users (id, username, username_key, password_salt, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, 'publisher', ?)").bind(user.id, user.username, user.username.toLowerCase(), body.salt, body.verifier, Math.floor(Date.now() / 1000)).run();
   } catch (error) {
     if (String(error).toLowerCase().includes("unique")) fail("That username is already taken.", 409);
     throw error;
   }
   return issueAuthResponse(user, env, origin);
 }
+
 async function loginSalt(request, env, origin) {
   await rateLimit(request, env, "login-salt", 10);
   const body = await readJson(request);
   if (!validUsername(body.username)) fail("Enter a valid username.");
   const user = await env.DB.prepare("SELECT password_salt FROM users WHERE username_key = ? LIMIT 1").bind(body.username.toLowerCase()).first();
-  // Return the same response shape for unknown usernames.
   return json({ success: true, salt: user ? user.password_salt : toB64(randomBytes(16)) }, 200, origin);
 }
+
 async function login(request, env, origin) {
   await rateLimit(request, env, "login", 10);
   const body = await readJson(request);
@@ -144,6 +193,7 @@ async function login(request, env, origin) {
   if (!user || !equalText(body.verifier, user.password_hash)) fail("Incorrect username or password.", 401);
   return issueAuthResponse(user, env, origin);
 }
+
 async function bootstrapAdmin(request, env, origin) {
   if (!env.ADMIN_SETUP_TOKEN) fail("ADMIN_SETUP_TOKEN is not configured on the Worker.", 503);
   await rateLimit(request, env, "admin-bootstrap", 5);
@@ -155,23 +205,31 @@ async function bootstrapAdmin(request, env, origin) {
   if (!validCredentialBytes(body.salt, 16) || !validCredentialBytes(body.verifier, 32)) fail("The browser could not prepare the administrator password securely. Please try again.");
   const user = { id: newId(), username: "Fornfraethi", role: "admin" };
   try {
-    await env.DB.prepare("INSERT INTO users (id, username, username_key, password_salt, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, 'admin', ?)")
-      .bind(user.id, user.username, "fornfraethi", body.salt, body.verifier, Math.floor(Date.now() / 1000)).run();
+    await env.DB.prepare("INSERT INTO users (id, username, username_key, password_salt, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, 'admin', ?)").bind(user.id, user.username, "fornfraethi", body.salt, body.verifier, Math.floor(Date.now() / 1000)).run();
   } catch (error) {
     fail("Could not create the administrator account. Check that the database is empty and try again.", 409);
   }
   return issueAuthResponse(user, env, origin);
 }
+
 async function logout(request, env, origin) {
   const token = bearer(request);
   if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(toB64(await sha256(token))).run();
   return json({ success: true }, 200, origin);
 }
+
 function slugify(value) {
   return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70);
 }
-function safeImageId(value) { return /^[A-Za-z0-9_-]{1,100}$/.test(value); }
-function utf8Base64(value) { return toB64(new TextEncoder().encode(value)); }
+
+function safeImageId(value) {
+  return /^[A-Za-z0-9_-]{1,100}$/.test(value);
+}
+
+function utf8Base64(value) {
+  return toB64(new TextEncoder().encode(value));
+}
+
 function parseDataUrl(value, allowed) {
   if (typeof value !== "string") fail("An uploaded asset is invalid.");
   const match = value.match(/^data:([a-zA-Z0-9.+-]+\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/);
@@ -179,6 +237,7 @@ function parseDataUrl(value, allowed) {
   const bytes = fromB64(match[2]);
   return { mime: match[1], base64: match[2], bytes: bytes.length };
 }
+
 async function githubRequest(method, repo, path, body, env) {
   const [filePath, query] = path.split("?", 2);
   const url = `https://api.github.com/repos/${GH_OWNER}/${repo}/contents/${filePath.split("/").map(encodeURIComponent).join("/")}${query ? "?" + query : ""}`;
@@ -191,6 +250,7 @@ async function githubRequest(method, repo, path, body, env) {
   }
   return data;
 }
+
 async function gitBlobSha(contentBase64) {
   const bytes = fromB64(contentBase64);
   const prefix = new TextEncoder().encode(`blob ${bytes.length}\0`);
@@ -200,6 +260,7 @@ async function gitBlobSha(contentBase64) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-1", objectBytes));
   return Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
 }
+
 async function putRepoFile(repo, path, contentBase64, message, env) {
   let sha;
   try {
@@ -213,6 +274,7 @@ async function putRepoFile(repo, path, contentBase64, message, env) {
   if (sha) body.sha = sha;
   await githubRequest("PUT", repo, path, body, env);
 }
+
 function viewerHtml(slug) {
   const dataUrl = `https://raw.githubusercontent.com/${GH_OWNER}/${CONTENT_REPO}/${BRANCH}/${slug}/index.json`;
   return `<!doctype html>
@@ -238,14 +300,80 @@ src="https://gc.zgo.at/count.js">
 const DATA_URL=${JSON.stringify(dataUrl)};let data=null;let current=null;
 const themes={midnight:['#080f20','#101d35','#172746','#42618e','#e2edff','#91a9cc','#82b8ff','#b6d5ff'],parchment:['#f2e7ce','#e7d8b8','#d8c49b','#9c8055','#392b1b','#756044','#76502c','#4d351f'],forest:['#0b1c17','#142b22','#1e3b2e','#547b60','#e0f0df','#a1c0a3','#8bd39a','#c0edc4'],slate:['#15191f','#222a35','#303b49','#667789','#edf2f7','#aab8c7','#9cc8f5','#d2e6fb']};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function renderText(raw){let s=esc(raw);s=s.replace(/\[\[(.+?)\]\]/g,(_,n)=>'<a href="#" data-page="'+esc(n)+'">'+esc(n)+'</a>');s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');s=s.replace(/\{\{image:([A-Za-z0-9_-]+)\}\}/g,(_,id)=>{const im=data.images&&data.images[id];return im?'<figure><img loading="lazy" src="https://raw.githubusercontent.com/${GH_OWNER}/${CONTENT_REPO}/${BRANCH}/'+esc(im.path)+'" alt="'+esc(im.name||'Image')+'"><figcaption>'+esc(im.name||'')+'</figcaption></figure>':''});return s.replace(/\n/g,'<br>');}
-function show(name){const p=data.pages.find(x=>x.title===name);if(!p)return;current=name;document.getElementById('title').textContent=p.title;document.getElementById('content').innerHTML=renderText(p.content);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));}
-function drawNav(filter=''){const nav=document.getElementById('nav');nav.innerHTML='';data.pages.filter(p=>p.title.toLowerCase().includes(filter.toLowerCase())).forEach(p=>{const b=document.createElement('button');b.textContent=p.title;b.dataset.page=p.title;b.className=p.title===current?'active':'';b.onclick=()=>show(p.title);nav.appendChild(b);});}
-document.getElementById('content').addEventListener('click',e=>{const a=e.target.closest('[data-page]');if(a){e.preventDefault();show(a.dataset.page);}});
-document.getElementById('search').addEventListener('input',e=>drawNav(e.target.value));
-fetch(DATA_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Could not load wiki content ('+r.status+').');return r.json();}).then(d=>{data=d;document.title=d.wikiName;document.getElementById('wikiName').textContent=d.wikiName;const a=d.appearance||{};const c=themes[a.theme]||themes.midnight;['--bg','--panel','--panel2','--border','--text','--muted','--accent','--accent2'].forEach((k,i)=>document.documentElement.style.setProperty(k,c[i]));document.body.style.fontSize=Math.max(14,Math.min(32,Number(a.fontSize)||25))+'px';if(d.customFont&&d.customFont.path){const f=document.createElement('style');f.textContent='@font-face{font-family:WikiCustom;src:url("https://raw.githubusercontent.com/${GH_OWNER}/${CONTENT_REPO}/${BRANCH}/'+d.customFont.path.replace(/[^A-Za-z0-9_./-]/g,'')+'")}';document.head.appendChild(f);}const allowedFonts=['Arial','Georgia','Verdana','Trebuchet MS','Courier New'];document.body.style.fontFamily=(a.fontFamily==='custom'&&d.customFont?'WikiCustom':(allowedFonts.includes(a.fontFamily)?a.fontFamily:'OSPixelSans'))+',monospace';drawNav();if(d.pages.length)show(d.pages[0].title);else document.getElementById('title').textContent='No published pages';}).catch(e=>{document.getElementById('title').textContent='Wiki unavailable';document.getElementById('content').textContent=e.message;});
+
+// FIXED: These regexes need double backslashes because this JavaScript
+// is nested inside the Worker's outer template literal.
+function renderText(raw) {
+  let s = esc(raw);
+  s = s.replace(/\\[\\[(.+?)\\]\\]/g, (_, n) => '<a href="#" data-page="' + esc(n) + '">' + esc(n) + '</a>');
+  s = s.replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>');
+  s = s.replace(/\\{\\{image:([A-Za-z0-9_-]+)\\}\\}/g, (_, id) => {
+    const im = data.images && data.images[id];
+    return im ? '<figure><img loading="lazy" src="https://raw.githubusercontent.com/${GH_OWNER}/${CONTENT_REPO}/${BRANCH}/' + esc(im.path) + '" alt="' + esc(im.name || 'Image') + '"><figcaption>' + esc(im.name || '') + '</figcaption></figure>' : '';
+  });
+  return s.replace(/\\n/g, '<br>');
+}
+
+function show(name) {
+  const p = data.pages.find(x => x.title === name);
+  if (!p) return;
+  current = name;
+  document.getElementById('title').textContent = p.title;
+  document.getElementById('content').innerHTML = renderText(p.content);
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.page === name));
+}
+
+function drawNav(filter = '') {
+  const nav = document.getElementById('nav');
+  nav.innerHTML = '';
+  data.pages.filter(p => p.title.toLowerCase().includes(filter.toLowerCase())).forEach(p => {
+    const b = document.createElement('button');
+    b.textContent = p.title;
+    b.dataset.page = p.title;
+    b.className = p.title === current ? 'active' : '';
+    b.onclick = () => show(p.title);
+    nav.appendChild(b);
+  });
+}
+
+document.getElementById('content').addEventListener('click', e => {
+  const a = e.target.closest('[data-page]');
+  if (a) {
+    e.preventDefault();
+    show(a.dataset.page);
+  }
+});
+
+document.getElementById('search').addEventListener('input', e => drawNav(e.target.value));
+
+fetch(DATA_URL, { cache: 'no-store' }).then(r => {
+  if (!r.ok) throw new Error('Could not load wiki content (' + r.status + ').');
+  return r.json();
+}).then(d => {
+  data = d;
+  document.title = d.wikiName;
+  document.getElementById('wikiName').textContent = d.wikiName;
+  const a = d.appearance || {};
+  const c = themes[a.theme] || themes.midnight;
+  ['--bg','--panel','--panel2','--border','--text','--muted','--accent','--accent2'].forEach((k,i) => document.documentElement.style.setProperty(k,c[i]));
+  document.body.style.fontSize = Math.max(14, Math.min(32, Number(a.fontSize) || 25)) + 'px';
+  if (d.customFont && d.customFont.path) {
+    const f = document.createElement('style');
+    f.textContent = '@font-face{font-family:WikiCustom;src:url("https://raw.githubusercontent.com/${GH_OWNER}/${CONTENT_REPO}/${BRANCH}/' + d.customFont.path.replace(/[^A-Za-z0-9_./-]/g, '') + '")}';
+    document.head.appendChild(f);
+  }
+  const allowedFonts = ['Arial','Georgia','Verdana','Trebuchet MS','Courier New'];
+  document.body.style.fontFamily = (a.fontFamily === 'custom' && d.customFont ? 'WikiCustom' : (allowedFonts.includes(a.fontFamily) ? a.fontFamily : 'OSPixelSans')) + ',monospace';
+  drawNav();
+  if (d.pages.length) show(d.pages[0].title);
+  else document.getElementById('title').textContent = 'No published pages';
+}).catch(e => {
+  document.getElementById('title').textContent = 'Wiki unavailable';
+  document.getElementById('content').textContent = e.message;
+});
 </script></body></html>`;
 }
+
 async function publish(request, env, origin) {
   const user = await authenticate(request, env);
   if (!user) return json({ success: false, error: "Please sign in before publishing." }, 401, origin);
@@ -260,8 +388,7 @@ async function publish(request, env, origin) {
 
   // Claim the slug once. A later publisher cannot take over an existing wiki.
   const now = Math.floor(Date.now() / 1000);
-  await env.DB.prepare("INSERT INTO wikis (slug, owner_id, wiki_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(slug) DO NOTHING")
-    .bind(slug, user.id, body.wikiName.trim(), now, now).run();
+  await env.DB.prepare("INSERT INTO wikis (slug, owner_id, wiki_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(slug) DO NOTHING").bind(slug, user.id, body.wikiName.trim(), now, now).run();
   const record = await env.DB.prepare("SELECT owner_id FROM wikis WHERE slug = ? LIMIT 1").bind(slug).first();
   if (!record || (record.owner_id !== user.id && user.role !== "admin")) fail("That wiki address is already owned by another publisher. Choose a different wiki name.", 403);
   await env.DB.prepare("UPDATE wikis SET wiki_name = ?, updated_at = ? WHERE slug = ?").bind(body.wikiName.trim(), now, slug).run();
@@ -305,6 +432,7 @@ async function publish(request, env, origin) {
     },
     customFont
   };
+
   await putRepoFile(CONTENT_REPO, `${slug}/index.json`, utf8Base64(JSON.stringify(published, null, 2)), `Publish ${body.wikiName}: wiki content`, env);
   const entry = viewerHtml(slug);
   await putRepoFile(MAIN_REPO, `public/${slug}/index.html`, utf8Base64(entry), `Publish ${body.wikiName}: public entry page`, env);
