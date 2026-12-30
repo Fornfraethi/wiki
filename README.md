@@ -13,14 +13,14 @@ Use it locally without creating an account, keep your private work in an encrypt
 
  # ✨ Features
 
-* No account required for local editing. Open Fornfraethi and start creating.
-* Encrypted local vault. Your locally stored wiki data is protected using browser cryptography.
-* Multiple pages. Build your own interconnected collection of knowledge.
-* Images. Add images to your pages and keep them in your local vault.
-* Selective publishing. Choose exactly which pages you want to publish.
-* Personal publishing accounts. Register an account when you want to publish and manage your own wikis.
-* Administrator controls. The Fornfraethi administrator can manage published wikis.
-* Custom appearance. A dark-blue, pixel-inspired interface featuring OS Pixel Sans.
+- No account required for local editing. Open Fornfraethi and start creating.
+- Encrypted local vault. Your locally stored wiki data is protected using browser cryptography.
+- Multiple pages. Build your own interconnected collection of knowledge.
+- Images. Add images to your pages and keep them in your local vault.
+- Selective publishing. Choose exactly which pages you want to publish.
+- Personal publishing accounts. Register an account when you want to publish and manage your own wikis.
+- Administrator controls. The Fornfraethi administrator can manage published wikis.
+- Custom appearance. A dark-blue, pixel-inspired interface featuring OS Pixel Sans.
 
  # 🚀 Getting started
 
@@ -38,13 +38,13 @@ You do not need an account just to use the editor locally.
 
 Fornfraethi is designed to give you control over what you publish.
 
-* Your local vault is encrypted using Web Crypto.
-* Publishing is an explicit action.
-* Only selected pages and the resources they need are included in a publication.
-* Your vault password and publishing account password are not included in published wiki content.
-* Unselected private pages are not included.
-* Published wiki pages are publicly accessible.
-* Your local vault is not automatically synchronised between devices.
+- Your local vault is encrypted using Web Crypto.
+- Publishing is an explicit action.
+- Only selected pages and the resources they need are included in a publication.
+- Your vault password and publishing account password are not included in published wiki content.
+- Unselected private pages are not included.
+- Published wiki pages are publicly accessible.
+- Your local vault is not automatically synchronised between devices.
 
  # Important: Publishing a page makes its published content available to other people. Check your selections before publishing.
 
@@ -52,12 +52,12 @@ Fornfraethi is designed to give you control over what you publish.
 
 Fornfraethi uses technologies including:
 
-* HTML, CSS and JavaScript
-* Web Crypto API
-* IndexedDB
-* Cloudflare Workers
-* Cloudflare D1
-* GitHub Pages
+- HTML, CSS and JavaScript
+- Web Crypto API
+- IndexedDB
+- Cloudflare Workers
+- Cloudflare D1
+- GitHub Pages
 
  # 📜 Licensing
 
@@ -71,10 +71,10 @@ User-created wiki content is separate from the software licence and is not autom
 
  # 🙌 Credits
 
- # * Teddy Wiki / Crystal World Project — inspiration and upstream code.
- # * Linternet User — creator of OS Pixel Sans, used under the SIL Open Font License.
- # * Contributors — everyone who helps improve Fornfraethi.
- # * AI-assisted development — AI tools have assisted with development.
+ # - Teddy Wiki / Crystal World Project — inspiration and upstream code.
+ # - Linternet User — creator of OS Pixel Sans, used under the SIL Open Font License.
+ # - Contributors — everyone who helps improve Fornfraethi.
+ # - AI-assisted development — AI tools have assisted with development.
 
  # Please see THIRD_PARTY_NOTICES.md for further details.
 
@@ -82,10 +82,10 @@ User-created wiki content is separate from the software licence and is not autom
 
 Fornfraethi aims to make personal wiki creation accessible:
 
-* Creating and editing locally should not require an account.
-* Publishing should be optional.
-* Users should decide what they share.
-* The software should remain open to inspection and improvement.
+- Creating and editing locally should not require an account.
+- Publishing should be optional.
+- Users should decide what they share.
+- The software should remain open to inspection and improvement.
 
  # 🚧 Project status
 
