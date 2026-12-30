@@ -12,7 +12,7 @@
 
 Any Teddy Wiki-derived code included in Fornfraethi remains subject to the applicable MIT licence terms.
 
- # MIT License
+MIT License
 
 Copyright (c) 2026 Yoon-seok Kim (Holo-Trekker)
 
