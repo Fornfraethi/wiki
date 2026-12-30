@@ -47,6 +47,34 @@ The creator says attribution is appreciated but not required.
 
 Official licence: https://openfontlicense.org/open-font-license-official-text/
 
+ # GoatCounter
+
+- Component: GoatCounter JavaScript integration script (`count.js`)
+- Source: https://github.com/arp242/goatcounter/blob/main/public/count.js
+- Hosted script: https://gc.zgo.at/count.js
+- Licence: ISC
+- Copyright: Copyright © Martin Tournoij <martin@arp242.net>
+
+The GoatCounter count.js integration script is licensed under the ISC licence. It is loaded externally by Fornfraethi for privacy-friendly website analytics.
+
+The hosted GoatCounter analytics service is an external service and is not included in Fornfraethi's source code.
+
+ISC Licence
+
+Copyright © Martin Tournoij <martin@arp242.net>
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
  # Licence separation
 
 Fornfraethi’s original software is licensed under GNU AGPL-3.0-only. Third-party components retain their respective licences.
