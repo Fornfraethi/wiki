@@ -1,4 +1,3 @@
-
 name: Update sitemap
 
 on:
@@ -35,9 +34,13 @@ jobs:
               xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
           )
 
+          # Always include the homepage.
+          homepage = SubElement(root, "url")
+          SubElement(homepage, "loc").text = BASE_URL
+
+          # Discover every HTML file inside /public/ and its subfolders.
           for file in sorted(Path("public").rglob("*.html")):
-              relative_path = file.as_posix()
-              url = BASE_URL + quote(relative_path, safe="/")
+              url = BASE_URL + quote(file.as_posix(), safe="/")
 
               entry = SubElement(root, "url")
               SubElement(entry, "loc").text = url
