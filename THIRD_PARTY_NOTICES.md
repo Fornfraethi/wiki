@@ -45,10 +45,10 @@ The font retains its original SIL Open Font License. It is not relicensed under 
 
 The creator says attribution is appreciated but not required.
 
- # Official licence: https://openfontlicense.org/open-font-license-official-text/
+Official licence: https://openfontlicense.org/open-font-license-official-text/
 
-Licence separation
+ # Licence separation
 
- # Fornfraethi’s original software is licensed under GNU AGPL-3.0-only. Third-party components retain their respective licences.
+Fornfraethi’s original software is licensed under GNU AGPL-3.0-only. Third-party components retain their respective licences.
 
 User-created wiki pages, images and other content are not automatically relicensed under AGPL merely because they are created or published using Fornfraethi.
