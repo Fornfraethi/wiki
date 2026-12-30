@@ -298,9 +298,6 @@ src="https://gc.zgo.at/count.js">
   Fornfraethi software is licensed under AGPL-3.0-only.
   You may copy, modify and redistribute it under the terms of that licence.
   This software is provided without warranty.<br>
-  <a href="https://github.com/Fornfraethi/wiki">Source Code</a> ·
-  <a href="https://github.com/Fornfraethi/wiki/blob/main/LICENSE">AGPL-3.0-only Licence</a> ·
-  <a href="https://github.com/Fornfraethi/wiki/blob/main/THIRD_PARTY_NOTICES.md">Third-Party Notices</a><br>
   Wiki content belongs to its respective publishers and is not automatically licensed under AGPL.
 </div>
 </header>
