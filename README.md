@@ -1,100 +1,98 @@
  # 🌳 Fornfraethi
 
-A personal wiki maker. Your knowledge, your pages, your world.
+Your knowledge. Your pages. Your world.
 
-Fornfraethi is a browser-based wiki editor that lets you create, organise, and publish your own wikis. It is designed to work locally without requiring an account, while also allowing users to publish their work online.
+Fornfraethi is a personal wiki maker that lets you create, organise and publish your own wikis.
 
- # 🌐 "Open Fornfraethi" (https://fornfraethi.github.io/wiki/)
+Use it locally without creating an account, keep your private work in an encrypted browser vault, and publish only the pages you choose when you’re ready.
 
----
+ # Website: https://fornfraethi.github.io/wiki/
+ # Repository: https://github.com/Fornfraethi/wiki
+
+⸻
 
  # ✨ Features
 
-- Work locally: Use the editor without creating an account or signing in.
-- Encrypted storage: Your local wiki vault is encrypted and saved in your browser.
-- Create multiple pages: Organise information into your own personal wiki.
-- Add images: Include images in your pages and keep them with your local vault.
-- Publish online: Choose which pages you want to make publicly accessible.
-- Your own publishing account: Register an account to publish and update your own wikis.
-- Wiki administration: The Fornfraethi administrator can manage and update all published wikis.
-- Custom appearance: A distinctive dark-blue, pixel-inspired interface using OSPixelSans.
-- Offline-friendly editing: Your local editing does not depend on having an account or being signed in.
+* No account required for local editing. Open Fornfraethi and start creating.
+* Encrypted local vault. Your locally stored wiki data is protected using browser cryptography.
+* Multiple pages. Build your own interconnected collection of knowledge.
+* Images. Add images to your pages and keep them in your local vault.
+* Selective publishing. Choose exactly which pages you want to publish.
+* Personal publishing accounts. Register an account when you want to publish and manage your own wikis.
+* Administrator controls. The Fornfraethi administrator can manage published wikis.
+* Custom appearance. A dark-blue, pixel-inspired interface featuring OS Pixel Sans.
 
  # 🚀 Getting started
 
-You don't need to install anything.
-
-1. Visit "Fornfraethi" (https://fornfraethi.github.io/wiki/).
-2. Start creating pages in the editor.
-3. Add text, images, and links between your pages.
-4. Your local work is saved in your encrypted browser vault.
-5. When you're ready to publish, open the publishing controls.
+1. Visit https://fornfraethi.github.io/wiki/.
+2. Open the editor.
+3. Create your pages and add your content.
+4. Save your work in your encrypted local vault.
+5. When you’re ready to publish, create an account or log in.
 6. Select the pages you want to make public.
-7. Sign in or register a publishing account.
-8. Publish your wiki!
+7. Publish your wiki!
 
-Important: Creating and editing a local wiki does not require an account. An account is only needed when publishing online.
+You do not need an account just to use the editor locally.
 
  # 🔐 Privacy and publishing
 
-Fornfraethi separates your private local work from your published content.
+Fornfraethi is designed to give you control over what you publish.
 
-- Your local vault is encrypted using Web Crypto.
-- Publishing is an explicit action.
-- Only the pages you select for publishing are included.
-- Your vault password, account password, and unselected private pages are not included in the published wiki.
-- Published pages are publicly accessible. Do not publish information you want to keep private.
+* Your local vault is encrypted using Web Crypto.
+* Publishing is an explicit action.
+* Only selected pages and the resources they need are included in a publication.
+* Your vault password and publishing account password are not included in published wiki content.
+* Unselected private pages are not included.
+* Published wiki pages are publicly accessible.
+* Your local vault is not automatically synchronised between devices.
 
-Local vaults are stored in the browser on the device where they were created. They are not automatically synchronised between devices.
+ # Important: Publishing a page makes its published content available to other people. Check your selections before publishing.
 
  # 🛠️ Technology
 
-Fornfraethi is built around web technologies:
+Fornfraethi uses technologies including:
 
-- HTML
-- CSS
-- JavaScript
-- Web Crypto API
-- IndexedDB
-- Cloudflare Workers
-- Cloudflare D1
-- GitHub Pages
+* HTML, CSS and JavaScript
+* Web Crypto API
+* IndexedDB
+* Cloudflare Workers
+* Cloudflare D1
+* GitHub Pages
 
-The project uses OSPixelSans, included in the repository, for its distinctive visual style.
+ # 📜 Licensing
 
- # 🌱 Project philosophy
+Fornfraethi’s original software is intended to be released under the GNU Affero General Public License, version 3 only (AGPL-3.0-only).
 
-Fornfraethi is built around a simple idea:
+This is a free and open-source software licence that allows people to use, study, modify and redistribute the covered software under its terms.
 
-Creating and organising knowledge should be accessible to everyone.
+Third-party components retain their original licences. See THIRD_PARTY_NOTICES.md for acknowledgements and licence information.
 
-You should be able to start writing without creating an account, handing over personal information, or paying for a subscription.
+User-created wiki content is separate from the software licence and is not automatically placed under AGPL.
 
-Publishing is an additional capability, not a requirement for using the editor.
+ # 🙌 Credits
 
- # ⚠️ Project status
+ # * Teddy Wiki / Crystal World Project — inspiration and upstream code.
+ # * Linternet User — creator of OS Pixel Sans, used under the SIL Open Font License.
+ # * Contributors — everyone who helps improve Fornfraethi.
+ # * AI-assisted development — AI tools have assisted with development.
 
-Fornfraethi is an evolving independent project. Its code has been developed with AI assistance and has not yet undergone a comprehensive independent security audit.
+ # Please see THIRD_PARTY_NOTICES.md for further details.
 
-The project is under active development, and features and implementation details may change.
+ # 🧭 Project philosophy
 
- # 📜 Credits
+Fornfraethi aims to make personal wiki creation accessible:
 
- # - OS Pixel Sans
+* Creating and editing locally should not require an account.
+* Publishing should be optional.
+* Users should decide what they share.
+* The software should remain open to inspection and improvement.
 
-* Font: OS Pixel Sans
-* Creator: Linternet User
-* Original source: https://linternet-user.itch.io/os-pixel-sans
-* Licence: SIL Open Font License (OFL)
-* Font file: OSPixelSans.ttf
+ # 🚧 Project status
 
-The font is distributed under its original SIL Open Font License. It is not relicensed under Fornfraethi’s AGPL-3.0 licence.
+Fornfraethi is actively evolving. Features, security and publishing infrastructure may change as development continues.
 
-Attribution is appreciated by the creator, although it is not required by the font’s stated licence.
+The project has not yet undergone a comprehensive independent security audit.
 
- # - Teddy Wiki: Part of the project's original inspiration.
- # - AI-assisted development: AI tools have assisted with development.
- # - Goat Counter Analytics: Analytics so i can securely track users in a way that still respects privacy.
----
+⸻
 
-Fornfraethi — build your own world of knowledge. 🌳
+Fornfraethi — build your own world of knowledge.
