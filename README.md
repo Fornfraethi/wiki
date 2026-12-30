@@ -84,7 +84,7 @@ Never publish actual secret values or tokens.
 
  # 📜 Licensing
 
-Fornfraethi’s original software is intended to be released under the GNU Affero General Public License, version 3 only (AGPL-3.0-only).
+Fornfraethi’s original software is licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only).
 
 This is a free and open-source software licence that allows people to use, study, modify and redistribute the covered software under its terms.
 
