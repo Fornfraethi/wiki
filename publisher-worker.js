@@ -383,6 +383,7 @@ fetch(DATA_URL, { cache: 'no-store' }).then(r => {
 async function publish(request, env, origin) {
   const user = await authenticate(request, env);
   if (!user) return json({ success: false, error: "Please sign in before publishing." }, 401, origin);
+  await rateLimit(request, env, "publish:" + user.id, 10);
   const body = await readJson(request);
   if (typeof body.wikiName !== "string" || !body.wikiName.trim() || body.wikiName.length > 100) fail("Give this wiki a name (maximum 100 characters).");
   if (!Array.isArray(body.pages) || body.pages.length < 1 || body.pages.length > 500) fail("Select between 1 and 500 pages to publish.");
