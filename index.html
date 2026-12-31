@@ -1266,7 +1266,7 @@ document.getElementById("accountForm").addEventListener("submit", async event =>
 
 async function accountSignOut() {
   const token = sessionStorage.getItem(AUTH_TOKEN_KEY);
-  const endpoint = localStorage.getItem(PUBLISH_ENDPOINT_KEY) || "";
+  const endpoint = getPublisherEndpoint();
   if (token && endpoint) {
     try {
       await fetch(endpoint + "/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } });
@@ -1280,7 +1280,7 @@ async function refreshAccountStatus() {
   const token = sessionStorage.getItem(AUTH_TOKEN_KEY);
   if (!token) { updateAccountStatus("Not signed in. You can still use the entire editor locally."); return; }
   try {
-    const endpoint = localStorage.getItem(PUBLISH_ENDPOINT_KEY) || "";
+    const endpoint = getPublisherEndpoint();
     if (!endpoint) { updateAccountStatus("Signed-in session is available in this tab. Sign in again if publishing asks you to."); return; }
     const response = await fetch(endpoint + "/auth/me", { headers: { Authorization: "Bearer " + token } });
     const result = await response.json().catch(() => ({}));
@@ -1346,7 +1346,7 @@ async function publishActiveWiki() {
     return;
   }
 
-  const endpoint = localStorage.getItem(PUBLISH_ENDPOINT_KEY) || getPublisherEndpoint();
+  const endpoint = getPublisherEndpoint();
   if (!endpoint) return;
   const button = document.getElementById("publishButton");
   const status = document.getElementById("publishStatus");
