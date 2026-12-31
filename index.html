@@ -1111,25 +1111,10 @@ function publishSlug(value) {
     .slice(0, 70) || "wiki";
 }
 
-let publisherEndpointCache = null;
 const PUBLISH_PASSWORD_ITERATIONS = 600000;
 
 function getPublisherEndpoint() {
-  if (publisherEndpointCache) return publisherEndpointCache;
-  const savedEndpoint = localStorage.getItem(PUBLISH_ENDPOINT_KEY) || "";
-  const endpointInput = prompt(
-    "Enter your Cloudflare Worker URL (the address ending in .workers.dev):",
-    savedEndpoint
-  );
-  if (endpointInput === null) return null;
-  const endpoint = endpointInput.trim().replace(/\/$/, "");
-  if (!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(endpoint)) {
-    alert("Please enter your HTTPS Cloudflare workers.dev address.");
-    return null;
-  }
-  localStorage.setItem(PUBLISH_ENDPOINT_KEY, endpoint);
-  publisherEndpointCache = endpoint;
-  return endpoint;
+  return PUBLISHER_ENDPOINT;
 }
 
 async function publisherRequest(path, body, token, extraHeaders = {}) {
