@@ -232,10 +232,34 @@ function utf8Base64(value) {
 
 function parseDataUrl(value, allowed) {
   if (typeof value !== "string") fail("An uploaded asset is invalid.");
-  const match = value.match(/^data:([a-zA-Z0-9.+-]+\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/);
-  if (!match || !allowed.includes(match[1])) fail("An uploaded asset has an unsupported file type.");
+  const match = value.match(/^data:([a-zA-Z0-9.+-]+\/[a-zA-Z0-9.+-]+);base64,((?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?)$/);
+  if (!match || !match[2] || !allowed.includes(match[1])) fail("An uploaded asset has an unsupported file type.");
   const bytes = fromB64(match[2]);
-  return { mime: match[1], base64: match[2], bytes: bytes.length };
+  if (toB64(bytes) !== match[2]) fail("An uploaded asset contains invalid Base64 data.");
+  return { mime: match[1], base64: match[2], bytes: bytes.length, data: bytes };
+}
+
+function startsWithBytes(bytes, signature) {
+  return signature.every((value, index) => bytes[index] === value);
+}
+
+function startsWithText(bytes, offset, value) {
+  return Array.from(value).every((character, index) => bytes[offset + index] === character.charCodeAt(0));
+}
+
+function validImageSignature(bytes, mime) {
+  if (mime === "image/png") return startsWithBytes(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (mime === "image/jpeg") return startsWithBytes(bytes, [0xff, 0xd8, 0xff]);
+  if (mime === "image/webp") return startsWithText(bytes, 0, "RIFF") && startsWithText(bytes, 8, "WEBP");
+  return false;
+}
+
+function validFontSignature(bytes, extension) {
+  if (extension === "ttf") return startsWithBytes(bytes, [0x00, 0x01, 0x00, 0x00]) || startsWithText(bytes, 0, "true");
+  if (extension === "otf") return startsWithText(bytes, 0, "OTTO");
+  if (extension === "woff") return startsWithText(bytes, 0, "wOFF");
+  if (extension === "woff2") return startsWithText(bytes, 0, "wOF2");
+  return false;
 }
 
 async function githubRequest(method, repo, path, body, env) {
