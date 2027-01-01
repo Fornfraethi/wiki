@@ -430,6 +430,7 @@ async function publish(request, env, origin) {
   for (const [id, image] of imageEntries) {
     if (!safeImageId(id) || !image || typeof image.name !== "string") continue;
     const parsed = parseDataUrl(image.data, ["image/jpeg", "image/png", "image/webp"]);
+    if (!validImageSignature(parsed.data, parsed.mime)) fail("An image file does not match its declared format.");
     if (parsed.bytes > 6 * 1024 * 1024) fail("An image is larger than 6 MB after compression.");
     const ext = parsed.mime === "image/png" ? "png" : parsed.mime === "image/webp" ? "webp" : "jpg";
     const path = `${slug}/images/${id}.${ext}`;
@@ -443,6 +444,7 @@ async function publish(request, env, origin) {
     if (parsed.bytes > 3 * 1024 * 1024) fail("The custom font is larger than 3 MB.");
     const extMatch = body.customFont.name.toLowerCase().match(/\.(ttf|otf|woff2?)$/);
     if (!extMatch) fail("The custom font filename must end in .ttf, .otf, .woff or .woff2.");
+    if (!validFontSignature(parsed.data, extMatch[1])) fail("The font file does not match its filename extension.");
     const path = `${slug}/fonts/custom.${extMatch[1]}`;
     await putRepoFile(CONTENT_REPO, path, parsed.base64, `Publish ${body.wikiName}: custom font`, env);
     customFont = { name: body.customFont.name.slice(0, 200), path };
