@@ -1,0 +1,30 @@
+
+{
+  "name": "fornfraethi",
+  "main": "publisher-worker.js",
+  "compatibility_date": "2026-12-28",
+  "workers_dev": true,
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fornfraethi-publisher-db",
+      "database_id": "8a906bc1-7e6c-4663-993e-399d72b51898"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": false,
+      "head_sampling_rate": 1,
+      "persist": true
+    }
+  }
+}
