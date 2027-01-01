@@ -63,7 +63,7 @@ Fornfraethi uses technologies including:
 
 Fornfraethi uses a Cloudflare Worker to handle online publishing and account authentication.
 
-- Worker source code: publisher-worker.js
+- Worker source code: publisher-worker.js - syncs with GitHub automatically
 - **Live Worker endpoint:** https://fornfraethi.stormy-swansong-unspoken475.workers.dev
 - Main application: https://fornfraethi.github.io/wiki/
 - Published wikis: https://fornfraethi.github.io/wiki/public/
